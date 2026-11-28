@@ -17,11 +17,12 @@ export async function POST(req: Request) {
     if (!u || !verifyPassword(p.data.password, u.password)) return bad("Email or password is incorrect", 401);
     if (u.banned) return bad("This account is suspended", 403);
     await startSession(u.id);
-    const mustChange = (u as any).must_change_password === true;
+    const mustChange = (u as any).must_change_password === true || (u as any).must_change_password === undefined;
     
     return ok({ user: publicUser(u), mustChangePassword: mustChange });
     
   } catch (e) { logErr("login", e); return bad("Sign-in failed", 500); }
 }
+
 
 
