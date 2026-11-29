@@ -25,7 +25,7 @@ async function pg() {
   if (!ready) {
     ready = (async () => {
       const m = await import("postgres");
-      sql = m.default(PG, { ssl: "require", max: 4, idle_timeout: 20 });
+      sql = m.default(PG, { ssl: "require", max: 4, idle_timeout: 20, prepare: false });
       for (const d of DDL) await sql.unsafe(d);
     })();
   }

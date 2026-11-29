@@ -37,7 +37,7 @@ async function pgInit() {
   if (!pgReady) {
     pgReady = (async () => {
       const mod = await import("postgres");
-      pg = mod.default(URL_PG, { ssl: "require", max: 5, idle_timeout: 20 });
+      pg = mod.default(URL_PG, { ssl: "require", max: 5, idle_timeout: 20, prepare: false });
       for (const s of SCHEMA) await pg.unsafe(s);
     })();
   }
