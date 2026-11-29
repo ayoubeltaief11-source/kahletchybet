@@ -17,7 +17,7 @@ export async function POST(req: Request) {
     if (!u || !verifyPassword(p.data.password, u.password)) return bad("Email or password is incorrect", 401);
     if (u.banned) return bad("This account is suspended", 403);
     await startSession(u.id);
-    const mustChange = (u as any).must_change_password === true || (u as any).must_change_password === undefined;
+    const mustChange = (u as any).must_change_password === true;
     
     return ok({ user: publicUser(u), mustChangePassword: mustChange });
     

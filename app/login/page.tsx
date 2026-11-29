@@ -17,7 +17,9 @@ export default function Login() {
     const r = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
     const d = await r.json(); setBusy(false);
     if (!d.ok) return setErr(d.error ?? "Sign-in failed");
-    refresh(); toast("Welcome back, " + d.user.name, "j"); router.push("/dashboard"); router.refresh();
+    refresh();
+    toast("Welcome back, " + d.user.name, "j");
+    window.location.assign(d.mustChangePassword === true ? "/change-password" : "/dashboard");
   };
 
   return (

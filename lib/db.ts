@@ -81,14 +81,14 @@ export const db = {
     return serial(() => [...load().users].sort((a, b) => b.created - a.created));
   },
   async createUser(u: User) {
-    if (MODE === "postgres") { const s = await pgInit(); await s`INSERT INTO users (id,email,name,password,role,avatar,balance,banned,created) VALUES (${u.id},${u.email},${u.name},${u.password},${u.role},${u.avatar},${u.balance},${u.banned},${u.created})`; return; }
+    if (MODE === "postgres") { const s = await pgInit(); await s`INSERT INTO users (id,email,name,password,role,avatar,balance,banned,must_change_password,created) VALUES (${u.id},${u.email},${u.name},${u.password},${u.role},${u.avatar},${u.balance},${u.banned},${u.must_change_password === true},${u.created})`; return; }
     await serial(() => { load().users.push(u); persist(); });
   },
   async patchUser(id: string, patch: Partial<User>) {
     if (MODE === "postgres") {
       const s = await pgInit(); const cur = await db.userById(id); if (!cur) return;
       const n = { ...cur, ...patch };
-      await s`UPDATE users SET name=${n.name}, avatar=${n.avatar}, role=${n.role}, banned=${n.banned}, balance=${n.balance} WHERE id=${id}`;
+      await s`UPDATE users SET name=${n.name}, avatar=${n.avatar}, role=${n.role}, banned=${n.banned}, balance=${n.balance}, password=${n.password}, must_change_password=${n.must_change_password === true} WHERE id=${id}`;
       return;
     }
     await serial(() => { const d = load(); const i = d.users.findIndex(u => u.id === id); if (i >= 0) { d.users[i] = { ...d.users[i], ...patch }; persist(); } });
