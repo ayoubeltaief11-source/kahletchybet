@@ -21,7 +21,7 @@ export async function POST(req: Request) {
       return bad("كلمة المرور القديمة غير صحيحة", 401);
     }
     const hashed = hashPassword(newPassword);
-    await db.patchUser(user.id, { password: hashed } as any);
+    await db.patchUser(user.id, { password: hashed, must_change_password: false, password_prompt_shown: true } as any);
     return ok({ message: "تم تغيير كلمة المرور بنجاح" });
   } catch (e) {
     logErr("change-password", e);
