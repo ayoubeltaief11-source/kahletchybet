@@ -33,7 +33,7 @@ export default function FixturePage() {
   const has = (m: any, p: any) => sels.some(s => s.key === `${f.id}|${m.key}|${p.label}`);
 
   if (loading) return <div className="col">{[0, 1, 2].map(i => <div key={i} className="skel" />)}</div>;
-  if (!f) return <div className="empty"><Icon name="info" /><div>Fixture unavailable.</div><Link href={"/sports/" + sport} className="btn o s" style={{ marginTop: 14 }}>Back</Link></div>;
+  if (!f) return <div className="empty"><Icon name="info" /><div>{lang === "ar" ? "المباراة غير متاحة حالياً." : lang === "fr" ? "Match indisponible." : "Fixture unavailable."}</div><Link href={"/sports/" + sport} className="btn o s" style={{ marginTop: 14 }}>{lang === "ar" ? "رجوع" : lang === "fr" ? "Retour" : "Back"}</Link></div>;
 
   return (
     <div className="split">
@@ -47,7 +47,7 @@ export default function FixturePage() {
           </div>
           <div className="teams" style={{ marginTop: 18 }}>
             <div className="tm" style={{ fontSize: 17 }}><div className="crest-sm" style={{ width: 42, height: 42, flex: "0 0 42px" }}>{f.homeLogo ? <img src={f.homeLogo} alt="" style={{ width: 30, height: 30 }} /> : <b>{f.home[0]}</b>}</div><span className="clip">{f.home}</span></div>
-            <div className="score" style={{ fontSize: 24, padding: "10px 18px" }}>{f.scoreHome ?? "-"} : {f.scoreAway ?? "-"}</div>
+            <div className="score num" style={{ fontSize: 24, padding: "10px 18px" }}>{f.scoreHome ?? "-"} : {f.scoreAway ?? "-"}</div>
             <div className="tm r" style={{ fontSize: 17 }}><div className="crest-sm" style={{ width: 42, height: 42, flex: "0 0 42px" }}>{f.awayLogo ? <img src={f.awayLogo} alt="" style={{ width: 30, height: 30 }} /> : <b>{f.away[0]}</b>}</div><span className="clip">{f.away}</span></div>
           </div>
           <div className="bt wrap mt">
@@ -68,7 +68,7 @@ export default function FixturePage() {
             <div className="odds" style={{ gridTemplateColumns: `repeat(${m.picks.length <= 3 ? m.picks.length : m.picks.length <= 4 ? 2 : 3},1fr)` }}>
               {m.picks.map((p: any) => (
                 <button key={p.label} className={"odd" + (has(m, p) ? " on" : "")} onClick={() => toggle(m, p)}>
-                  <i>{p.label}</i><b>{Number(p.price).toFixed(2)}</b>
+                  <i>{p.label}</i><b className="num">{Number(p.price).toFixed(2)}</b>
                 </button>
               ))}
             </div>

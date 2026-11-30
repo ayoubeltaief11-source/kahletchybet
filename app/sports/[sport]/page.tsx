@@ -55,11 +55,11 @@ export default function SportPage() {
               <button key={k} className={"tab" + (scope === k ? " on" : "")} onClick={() => setScope(k)}>{k === "live" && <span className="dot" style={{ display: "inline-block", marginInlineEnd: 6 }} />}{l}</button>
             ))}
           </div>
-          <input className="in" style={{ maxWidth: 230 }} placeholder="Search team or league..." value={q} onChange={e => setQ(e.target.value)} />
+          <input className="in" style={{ maxWidth: 230 }} placeholder={lang === "ar" ? "ابحث عن فريق أو بطولة..." : lang === "fr" ? "Rechercher équipe ou ligue..." : "Search team or league..."} value={q} onChange={e => setQ(e.target.value)} />
         </div>
 
         {loading && [0, 1, 2].map(i => <div key={i} className="skel" />)}
-        {!loading && !list.length && <div className="empty"><Icon name="search" /><div>No matches for this search.</div></div>}
+        {!loading && !list.length && <div className="empty"><Icon name="search" /><div>{lang === "ar" ? "لا توجد مباريات مطابقة لهذا البحث." : lang === "fr" ? "Aucun match pour cette recherche." : "No matches for this search."}</div></div>}
 
         {list.map((f: any) => (
           <div key={f.id} className="match">
@@ -70,7 +70,7 @@ export default function SportPage() {
             </div>
             <div className="teams">
               <div className="tm"><div className="crest-sm">{f.homeLogo ? <img src={f.homeLogo} alt="" /> : <b>{f.home[0]}</b>}</div><span className="clip">{f.home}</span></div>
-              <div className="score">{f.scoreHome ?? "-"} : {f.scoreAway ?? "-"}</div>
+              <div className="score num">{f.scoreHome ?? "-"} : {f.scoreAway ?? "-"}</div>
               <div className="tm r"><div className="crest-sm">{f.awayLogo ? <img src={f.awayLogo} alt="" /> : <b>{f.away[0]}</b>}</div><span className="clip">{f.away}</span></div>
             </div>
             {f.markets.slice(0, 2).map((m: any) => (
@@ -78,14 +78,14 @@ export default function SportPage() {
                 <div className="xxs faint" style={{ marginBottom: 5 }}>{m.name}</div>
                 <div className="odds" style={{ gridTemplateColumns: `repeat(${Math.min(3, m.picks.length)},1fr)` }}>
                   {m.picks.slice(0, 6).map((p: any) => (
-                    <button key={p.label} className={"odd" + (has(f, m, p) ? " on" : "")} onClick={() => toggle(f, m, p)}><i>{p.label}</i><b>{Number(p.price).toFixed(2)}</b></button>
+                    <button key={p.label} className={"odd" + (has(f, m, p) ? " on" : "")} onClick={() => toggle(f, m, p)}><i>{p.label}</i><b className="num">{Number(p.price).toFixed(2)}</b></button>
                   ))}
                 </div>
               </div>
             ))}
             <div className="bt" style={{ marginTop: 8 }}>
               <span className="xxs faint clip">{f.provider}</span>
-              <Link href={`/sports/${sport}/${f.id}`} className="btn g s">+{f.markets.length} markets</Link>
+              <Link href={`/sports/${sport}/${f.id}`} className="btn g s">+{f.markets.length} {lang === "ar" ? "سوق" : lang === "fr" ? "marchés" : "markets"}</Link>
             </div>
           </div>
         ))}
