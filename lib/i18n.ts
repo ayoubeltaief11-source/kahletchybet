@@ -88,6 +88,11 @@ export const translations: Record<Lang, Record<string, string>> = {
     "auth.newPassword": "Nouveau mot de passe",
     "auth.confirmPassword": "Confirmer le mot de passe",
     "auth.save": "Enregistrer",
+    "auth.tempPwTitle": "Mot de passe temporaire",
+    "auth.tempPwDesc": "Votre compte a ?t? cr?? par un administrateur avec un mot de passe temporaire. Pour votre s?curit?, modifiez-le maintenant. Vous pouvez ignorer cette ?tape une seule fois.",
+    "auth.changePwNow": "Changer le mot de passe",
+    "auth.later": "Plus tard",
+    "auth.shownOnce": "Ce message ne s'affiche qu'une seule fois.",
   },
   en: {
     "nav.home": "Home",
@@ -129,6 +134,11 @@ export const translations: Record<Lang, Record<string, string>> = {
     "auth.newPassword": "New Password",
     "auth.confirmPassword": "Confirm Password",
     "auth.save": "Save Changes",
+    "auth.tempPwTitle": "Temporary password",
+    "auth.tempPwDesc": "Your account was created by an administrator with a temporary password. For your security, change it now. You can skip this step once.",
+    "auth.changePwNow": "Change password",
+    "auth.later": "Later",
+    "auth.shownOnce": "This message is shown only once.",
   },
 };
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useApp } from "@/components/Shell";
 import Icon from "@/components/Icon";
 import { tr } from "@/lib/catalog";
+import { t as ti18n, getDir } from "@/lib/i18n";
 
 export default function Login() {
   const { lang, refresh, toast } = useApp();
@@ -51,8 +52,9 @@ export default function Login() {
   };
 
   if (prompt) {
+    const dir = getDir(lang as any);
     return (
-      <div style={{ maxWidth: 470, margin: "26px auto" }}>
+      <div dir={dir} style={{ maxWidth: 470, margin: "26px auto" }}>
         <div className="card pad fade">
           <div className="ctr mb">
             <div className="crest" style={{ width: 58, height: 58, margin: "0 auto 14px" }} />
@@ -61,21 +63,21 @@ export default function Login() {
           <div className="note g mb" style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
             <Icon name="shield" />
             <div>
-              <div style={{ fontWeight: 900, marginBottom: 4 }}>Temporary password</div>
-              <div className="xs" style={{ opacity: .85 }}>
-                Your account was created by an administrator with a temporary password. For your security, change it now. You can skip this step once.
+              <div style={{ fontWeight: 900, marginBottom: 4 }}>{ti18n(lang as any, "auth.tempPwTitle")}</div>
+              <div className="xs" style={{ opacity: .88, lineHeight: 1.55 }}>
+                {ti18n(lang as any, "auth.tempPwDesc")}
               </div>
             </div>
           </div>
           <div className="row" style={{ gap: 10 }}>
             <Link href="/change-password" className="btn g" style={{ flex: 1, padding: "14px 16px", minHeight: 44 }}>
-              <Icon name="lock" />Change password
+              <Icon name="lock" />{ti18n(lang as any, "auth.changePwNow")}
             </Link>
             <button type="button" className="btn o" onClick={onLater} style={{ flex: 1, padding: "14px 16px", minHeight: 44 }}>
-              Later
+              {ti18n(lang as any, "auth.later")}
             </button>
           </div>
-          <div className="xxs dim ctr mt">This message is shown only once.</div>
+          <div className="xxs dim ctr mt">{ti18n(lang as any, "auth.shownOnce")}</div>
         </div>
       </div>
     );
