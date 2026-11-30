@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useApp } from "@/components/Shell";
@@ -7,6 +7,10 @@ import { fmt } from "@/lib/catalog";
 
 const CATS = ["live", "slots", "crash", "roulette", "blackjack", "table", "instant"];
 const BLANK = { id: "", name: "", provider: "", category: "slots", external_id: "", launch_url: "", thumbnail: "", status: "awaiting", domains: "", config: "{}", featured: false, sort: 0 };
+
+function isPrimary(role?: string) {
+  return role === "primary_admin" || role === "admin";
+}
 
 export default function Admin() {
   const { me, toast } = useApp();
@@ -19,27 +23,63 @@ export default function Admin() {
   const [q, setQ] = useState("");
   const [denied, setDenied] = useState(false);
 
-  const loadOv = useCallback(() => { fetch("/api/admin/overview", { cache: "no-store" }).then(r => { if (r.status === 401 || r.status === 403) { setDenied(true); return null; } return r.json(); }).then(d => { if (d?.ok) setOv(d); }).catch(() => {}); }, []);
-  const loadGames = useCallback(() => { fetch("/api/admin/games", { cache: "no-store" }).then(r => r.json()).then(d => { if (d.ok) setGames(d.games); }).catch(() => {}); }, []);
-  const loadUsers = useCallback(() => { fetch("/api/admin/users", { cache: "no-store" }).then(r => r.json()).then(d => { if (d.ok) setUsers(d.users); }).catch(() => {}); }, []);
+  const primary = isPrimary(me?.role);
 
-  useEffect(() => { if (me?.role === "admin") { loadOv(); loadGames(); loadUsers(); } }, [me, loadOv, loadGames, loadUsers]);
+  const loadOv = useCallback(() => {
+    fetch("/api/admin/overview", { cache: "no-store" })
+      .then(r => { if (r.status === 401 || r.status === 403) { setDenied(true); return null; } return r.json(); })
+      .then(d => { if (d?.ok) setOv(d); })
+      .catch(() => {});
+  }, []);
 
-  if (!me) return <div className="empty"><Icon name="lock" /><div style={{ fontWeight: 750, marginBottom: 12 }}>Administrator sign-in required</div><Link href="/login" className="btn g">Sign in</Link></div>;
-  if (me.role !== "admin" || denied) return <div className="empty"><Icon name="shield" /><div style={{ fontWeight: 750 }}>403  Administrator role required</div><div className="xs" style={{ marginTop: 8 }}>This route is protected on the server, not only in the interface.</div><Link href="/" className="btn o s" style={{ marginTop: 14 }}> Home</Link></div>;
+  const loadGames = useCallback(() => {
+    fetch("/api/admin/games", { cache: "no-store" })
+      .then(r => r.json())
+      .then(d => { if (d.ok) setGames(d.games); })
+      .catch(() => {});
+  }, []);
+
+  const loadUsers = useCallback(() => {
+    fetch("/api/admin/users", { cache: "no-store" })
+      .then(r => r.json())
+      .then(d => { if (d.ok) setUsers(d.users); })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (primary) { loadOv(); loadGames(); loadUsers(); }
+  }, [primary, loadOv, loadGames, loadUsers]);
+
+  if (!me) {
+    return <div className="empty"><Icon name="lock" /><div style={{ fontWeight: 750, marginBottom: 12 }}>Administrator sign-in required</div><Link href="/login" className="btn g">Sign in</Link></div>;
+  }
+  if (!primary || denied) {
+    return <div className="empty"><Icon name="shield" /><div style={{ fontWeight: 750 }}>403  Primary administrator role required</div><div className="xs" style={{ marginTop: 8 }}>This route is protected on the server, not only in the interface.</div><Link href="/" className="btn o s" style={{ marginTop: 14 }}>Home</Link></div>;
+  }
 
   const saveGame = async () => {
-    const r = await fetch("/api/admin/games", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, sort: Number(form.sort) || 0, id: form.id || undefined }) });
+    const r = await fetch("/api/admin/games", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...form, sort: Number(form.sort) || 0, id: form.id || undefined }),
+    });
     const d = await r.json();
     if (!d.ok) return toast(d.error ?? "Save failed", "e");
     setGames(d.games); setEditing(false); setForm(BLANK); loadOv(); toast("Game saved", "j");
   };
+
   const delGame = async (id: string) => {
     const r = await fetch("/api/admin/games?id=" + id, { method: "DELETE" });
-    const d = await r.json(); if (d.ok) { setGames(d.games); loadOv(); toast("Game removed", "j"); }
+    const d = await r.json();
+    if (d.ok) { setGames(d.games); loadOv(); toast("Game removed", "j"); }
   };
+
   const act = async (id: string, action: string, value?: any) => {
-    const r = await fetch("/api/admin/users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, action, value }) });
+    const r = await fetch("/api/admin/users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, action, value }),
+    });
     const d = await r.json();
     if (!d.ok) return toast(d.error ?? "Action failed", "e");
     setUsers(d.users); loadOv(); toast("User updated", "j");
@@ -52,7 +92,10 @@ export default function Admin() {
     <div className="col">
       <div className="bt wrap">
         <h1 className="h2" style={{ margin: 0 }}><Icon name="shield" />Admin console</h1>
-        <span className="tag g">SERVER-PROTECTED</span><Link href="/admin/td" className="btn g s">TD Control Center</Link><Link href="/admin/kb-rtp" className="btn g s">House Edge</Link><Link href="/admin/rtp" className="btn o s">RTP Control</Link>
+        <span className="tag g">SERVER-PROTECTED</span>
+        <Link href="/admin/td" className="btn g s">TD Control Center</Link>
+        <Link href="/admin/kb-rtp" className="btn g s">House Edge</Link>
+        <Link href="/admin/rtp" className="btn o s">RTP Control</Link>
       </div>
 
       <div className="tabs">
@@ -101,10 +144,15 @@ export default function Admin() {
             <div className="scroll"><table className="tbl">
               <thead><tr><th>Kind</th><th>Note</th><th>Amount</th><th>After</th><th>When</th></tr></thead>
               <tbody>{ov.recentLedger.map((r: any) => (
-                <tr key={r.id}><td><span className={"tag " + (r.after < r.before ? "e" : "j")}>{r.kind}</span></td>
-                  <td className="xs dim">{r.note}</td><td className="mono xs">{fmt(r.amount)}</td>
-                  <td className="mono xs">{r.after.toFixed(2)}</td><td className="xxs faint">{new Date(r.created).toLocaleString()}</td></tr>
-              ))}</tbody></table></div>
+                <tr key={r.id}>
+                  <td><span className={"tag " + (r.after < r.before ? "e" : "j")}>{r.kind}</span></td>
+                  <td className="xs dim">{r.note}</td>
+                  <td className="mono xs">{fmt(r.amount)}</td>
+                  <td className="mono xs">{r.after.toFixed(2)}</td>
+                  <td className="xxs faint">{new Date(r.created).toLocaleString()}</td>
+                </tr>
+              ))}</tbody>
+            </table></div>
           </div>
         </>
       )}
@@ -144,22 +192,39 @@ export default function Admin() {
       {tab === "users" && (
         <div className="card pad scroll">
           <table className="tbl">
-            <thead><tr><th>Account</th><th>Role</th><th>Balance</th><th>Bets</th><th>Status</th><th>Actions</th></tr></thead>
-            <tbody>{users.map(u => (
-              <tr key={u.id}>
-                <td><b className="xs">{u.name}</b><div className="xxs faint">{u.email}</div></td>
-                <td><span className={"tag " + (u.role === "admin" ? "g" : "a")}>{u.role}</span></td>
-                <td className="mono xs">{fmt(u.balance)}</td>
-                <td className="mono xs">{u.bets}</td>
-                <td><span className={"tag " + (u.banned ? "e" : "j")}>{u.banned ? "SUSPENDED" : "ACTIVE"}</span></td>
-                <td><div className="row wrap" style={{ gap: 5 }}>
-                  <button className="btn o x" onClick={() => act(u.id, "credit", 1000)}>+1k</button>
-                  <button className="btn o x" onClick={() => act(u.id, "debit", 1000)}>1k</button>
-                  <button className="btn o x" onClick={() => act(u.id, "role", u.role === "admin" ? "user" : "admin")}>{u.role === "admin" ? "Demote" : "Promote"}</button>
-                  <button className="btn d x" disabled={u.id === me.id} onClick={() => act(u.id, u.banned ? "unban" : "ban")}>{u.banned ? "Restore" : "Suspend"}</button>
-                </div></td>
-              </tr>
-            ))}</tbody>
+            <thead><tr><th>Account</th><th>Role</th><th>Balance</th><th>Password</th><th>Bets</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>{users.map(u => {
+              const unlim = u.is_unlimited === true || isPrimary(u.role);
+              const needsPw = u.must_change_password === true;
+              return (
+                <tr key={u.id}>
+                  <td><b className="xs">{u.name}</b><div className="xxs faint">{u.email}</div></td>
+                  <td><span className={"tag " + (isPrimary(u.role) ? "g" : u.role === "secondary_admin" ? "v" : "a")}>{u.role}</span></td>
+                  <td className="mono xs">{unlim ? "UNLIMITED" : fmt(u.balance)}</td>
+                  <td><span className={"tag " + (needsPw ? "n" : "j")}>{needsPw ? "TEMP PASSWORD" : "SET"}</span></td>
+                  <td className="mono xs">{u.bets}</td>
+                  <td><span className={"tag " + (u.banned ? "e" : "j")}>{u.banned ? "SUSPENDED" : "ACTIVE"}</span></td>
+                  <td><div className="row wrap" style={{ gap: 5 }}>
+                    {!unlim && <button className="btn o x" onClick={() => act(u.id, "credit", 1000)}>+1k</button>}
+                    {!unlim && <button className="btn o x" onClick={() => act(u.id, "debit", 1000)}>-1k</button>}
+                    <select
+                      className="in"
+                      style={{ width: 140, padding: "4px 8px", fontSize: 12 }}
+                      disabled={u.id === me.id}
+                      value={u.role}
+                      onChange={e => act(u.id, "role", e.target.value)}
+                    >
+                      <option value="user">user</option>
+                      <option value="secondary_admin">secondary_admin</option>
+                      <option value="primary_admin">primary_admin</option>
+                    </select>
+                    <button className="btn d x" disabled={u.id === me.id} onClick={() => act(u.id, u.banned ? "unban" : "ban")}>
+                      {u.banned ? "Restore" : "Suspend"}
+                    </button>
+                  </div></td>
+                </tr>
+              );
+            })}</tbody>
           </table>
         </div>
       )}
