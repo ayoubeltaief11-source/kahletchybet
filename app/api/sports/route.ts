@@ -28,11 +28,15 @@ export async function GET(req: Request) {
           if (o.configured && o.ok) oddsMap = mapApiFootballOdds(o.response ?? []);
         }
         let fixtures = mapApiFootball(base.response, oddsMap as any);
-        fixtures = fixtures.map(f => f.markets.length ? f : { ...f, markets: buildMarkets(f.id, "football", f.home, f.away), provider: f.provider + " + simulated markets" });
+        fixtures = fixtures.map(f => f.markets.length ? f : { ...f, markets: buildMarkets(f.id, "football", f.home, f.away), provider: f.provider });
         return ok({ configured: true, source: "API-Football", simulated: false, remaining: base.remaining ?? null, fixtures });
       }
 
-      const sm = await sportmonks("/livescores", { include: "participants;league;scores" });
+      const smPath = scope === "upcoming" ? "/fixtures" : "/livescores";
+      const smParams: Record<string, string> = scope === "upcoming"
+        ? { include: "participants;league;scores", per_page: "20" }
+        : { include: "participants;league;scores" };
+      const sm = await sportmonks(smPath, smParams);
       if (sm.configured && sm.ok && (sm.data ?? []).length > 0) {
         const fixtures = sm.data.map((f: any) => {
           const home = f.participants?.find((p: any) => p.meta?.location === "home")?.name ?? "Home";

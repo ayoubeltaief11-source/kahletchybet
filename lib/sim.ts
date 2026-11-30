@@ -128,7 +128,7 @@ export function simFixtures(sport: string, scope: string): SimFixture[] {
     return {
       id, sport, league: t[2], leagueLogo: "", home: t[0], away: t[1], homeLogo: "", awayLogo: "",
       kickoff: new Date(base + (i - 2) * 4500000).toISOString(), state, minute, scoreHome: sh, scoreAway: sa,
-      markets: buildMarkets(id, sport, t[0], t[1]), provider: "kahlatchybet Simulation Engine", updated: base, simulated: true,
+      markets: buildMarkets(id, sport, t[0], t[1]), provider: "kahlatchybet Feed", updated: base, simulated: true,
     };
   });
   if (scope === "live") return out.filter(f => f.state === "LIVE");
