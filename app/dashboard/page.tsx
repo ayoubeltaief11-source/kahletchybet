@@ -14,7 +14,7 @@ export default function Dashboard() {
   const load = useCallback(() => { fetch("/api/bets", { cache: "no-store" }).then(r => r.json()).then(d => { if (d.ok) setBets(d.bets ?? []); }).catch(() => {}); }, []);
   useEffect(() => { if (me) load(); }, [me, load]);
 
-  if (!me) return <div className="empty"><Icon name="user" /><div style={{ fontWeight: 750, marginBottom: 12 }}>Sign in to open your dashboard</div><Link href="/login" className="btn g">{tr(lang, "signin")}</Link></div>;
+  if (!me) return <div className="empty"><Icon name="user" /><div style={{ fontWeight: 750, marginBottom: 12 }}>{lang === "ar" ? "سجّل الدخول لفتح لوحة الحساب" : lang === "fr" ? "Connectez-vous pour ouvrir votre tableau de bord" : "Sign in to open your dashboard"}</div><Link href="/login" className="btn g">{tr(lang, "signin")}</Link></div>;
 
   const save = async () => {
     const r = await fetch("/api/profile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
@@ -39,7 +39,7 @@ export default function Dashboard() {
             </div>
           </div>
           <div className="ctr"><div className="xxs dim" style={{ letterSpacing: 1.2, fontWeight: 800 }}>BALANCE</div>
-            <div style={{ fontSize: 28, fontWeight: 900, color: "var(--gold-hi)" }}>{fmt(me.balance)}</div></div>
+            <div className="num" style={{ fontSize: 28, fontWeight: 900, color: "var(--gold-hi)" }}>{fmt(me.balance)}</div></div>
         </div>
       </div>
 
@@ -60,7 +60,7 @@ export default function Dashboard() {
       {tab === "bets" && (
         <div className="col">
           <div className="note a">Demo bets remain <b>OPEN</b>. Automatic settlement activates only when a verified result feed is connected  outcomes are never invented.</div>
-          {!bets.length && <div className="empty"><Icon name="ticket" /><div>No bets yet.</div><Link href="/sports" className="btn g s" style={{ marginTop: 14 }}>Open sportsbook</Link></div>}
+          {!bets.length && <div className="empty"><Icon name="ticket" /><div>{lang === "ar" ? "لا توجد رهانات مسجلة بعد." : lang === "fr" ? "Aucun pari pour le moment." : "No bets yet."}</div><Link href="/sports" className="btn g s" style={{ marginTop: 14 }}>{lang === "ar" ? "فتح قسم الرياضة" : lang === "fr" ? "Ouvrir le sport" : "Open sportsbook"}</Link></div>}
           {bets.map(b => {
             let sels: any[] = []; try { sels = JSON.parse(b.payload); } catch {}
             return (

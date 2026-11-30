@@ -92,11 +92,11 @@ export default function Login() {
         </div>
         <form onSubmit={submit}>
           <label className="f">
-            <span>Email</span>
+            <span>{lang === "ar" ? "البريد الإلكتروني" : lang === "fr" ? "E-mail" : "Email"}</span>
             <input className="in" type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" />
           </label>
           <label className="f">
-            <span>Password</span>
+            <span>{lang === "ar" ? "كلمة المرور" : lang === "fr" ? "Mot de passe" : "Password"}</span>
             <input className="in" type="password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="" />
           </label>
           {err && <div className="note e mb">{err}</div>}

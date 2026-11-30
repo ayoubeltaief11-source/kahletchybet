@@ -109,7 +109,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           <footer className="foot">
             <div>{tr(lang, "demo")}</div>
             <div style={{ marginTop: 6 }}>
-              <Link href="/legal/terms">Terms</Link>-<Link href="/legal/privacy">Privacy</Link>-<Link href="/legal/responsible">Responsible Play</Link>-<Link href="/legal/integrations">Integrations</Link>-<Link href="/legal/simulation">Simulation</Link>
+              <Link href="/legal/terms">{lang === "ar" ? "الشروط" : lang === "fr" ? "Conditions" : "Terms"}</Link> · <Link href="/legal/privacy">{lang === "ar" ? "الخصوصية" : lang === "fr" ? "Confidentialité" : "Privacy"}</Link> · <Link href="/legal/responsible">{lang === "ar" ? "اللعب المسؤول" : lang === "fr" ? "Jeu responsable" : "Responsible Play"}</Link> · <Link href="/legal/integrations">{lang === "ar" ? "التكاملات" : lang === "fr" ? "Intégrations" : "Integrations"}</Link> · <Link href="/legal/simulation">{lang === "ar" ? "المحاكاة" : lang === "fr" ? "Simulation" : "Simulation"}</Link>
             </div>
             <div style={{ marginTop: 6 }}>(c) {new Date().getFullYear()} kahlatchybet - 18+ educational demonstration.</div>
           </footer>

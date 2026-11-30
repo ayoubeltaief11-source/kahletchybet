@@ -25,7 +25,7 @@ export default function Register() {
         <div className="ctr mb">
           <div className="crest" style={{ width: 58, height: 58, margin: "0 auto 14px" }} />
           <h1 className="h2" style={{ justifyContent: "center" }}>{tr(lang, "register")}</h1>
-          <p className="xs dim" style={{ margin: 0 }}>Create an account and receive 10,000 virtual credits</p>
+          <p className="xs dim" style={{ margin: 0 }}>{lang === "ar" ? "أنشئ حساباً واحصل على 10,000 رصيد افتراضي" : lang === "fr" ? "Créez un compte et recevez 10 000 crédits virtuels" : "Create an account and receive 10,000 virtual credits"}</p>
         </div>
         <form onSubmit={submit}>
           <label className="f"><span>Display name</span><input className="in" required minLength={3} value={name} onChange={e => setName(e.target.value)} placeholder="Your name" /></label>
@@ -34,7 +34,7 @@ export default function Register() {
           {err && <div className="note e mb">{err}</div>}
           <button className="btn g w" disabled={busy}>{busy ? "Creating" : tr(lang, "register")}</button>
         </form>
-        <div className="ctr mt xs"><span className="dim">Already registered? </span><Link href="/login" style={{ color: "var(--gold-hi)", fontWeight: 800 }}>{tr(lang, "signin")}</Link></div>
+        <div className="ctr mt xs"><span className="dim">{lang === "ar" ? "لديك حساب بالفعل؟ " : lang === "fr" ? "Déjà inscrit ? " : "Already registered? "}</span><Link href="/login" style={{ color: "var(--gold-hi)", fontWeight: 800 }}>{tr(lang, "signin")}</Link></div>
         <div className="note g mt">{tr(lang, "demo")}</div>
       </div>
     </div>

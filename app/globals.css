@@ -1,11 +1,10 @@
 *,*::before,*::after{box-sizing:border-box}
 :root{
-  --void:#06080B; --coal:#0B0F14; --panel:#111721; --raise:#18202C; --edge:#232D3D; --edge2:#2E3B4F;
-  --gold:#E8B33C; --gold-hi:#F7D98A; --gold-lo:#7A5A16;
+  --void:#07090F; --coal:#0B0F14; --panel:#111721; --raise:#18202C; --edge:#232D3D; --edge2:#2E3B4F;
+  --gold:#F2C14E; --gold-hi:#F9DF9C; --gold-lo:#7A5A16;
   --jade:#12D18E; --jade-lo:#075C40;
   --ember:#FF4757; --azure:#3B82F6; --violet:#A855F7; --cyan:#22D3EE; --amber:#F97316; --lime:#D9F24A;
-  --ink:#F2F6FC; --dim:#9BAABF; --faint:#657siy;
-  --faint:#66788F;
+  --ink:#F2F6FC; --dim:#9BAABF; --faint:#66788F;
   --r1:10px; --r2:16px; --r3:24px;
   --s1:0 2px 12px rgba(0,0,0,.5); --s2:0 24px 60px rgba(0,0,0,.65);
   --gg:0 0 0 1px rgba(232,179,60,.34),0 10px 34px rgba(232,179,60,.16);
@@ -31,8 +30,6 @@ img{max-width:100%;display:block}
  radial-gradient(52% 44% at 72% 94%,rgba(168,85,247,.13),transparent 64%),
  radial-gradient(38% 38% at 20% 86%,rgba(59,130,246,.12),transparent 64%);
  animation:drift 30s ease-in-out infinite alternate}
-.fx::after{content:"";position:absolute;inset:0;opacity:.05;mix-blend-mode:overlay;
- background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>")}
 @keyframes drift{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(-4%,3%,0) scale(1.09)}}
 
 .app{position:relative;z-index:1;display:flex;min-height:100vh}
@@ -2738,3 +2735,8 @@ opacity:.4;
 .kb3-particles{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:20;}
 .kb3-particle{position:absolute;width:6px;height:6px;border-radius:50%;background:var(--acc,#ffd97a);box-shadow:0 0 6px var(--acc,#ffd97a);}
 @media(prefers-reduced-motion:reduce){.kb3-casc-cell.hit{animation:none;}.kb3-particle{display:none;}}
+
+/* kb-focus-ring & touch targets */
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[role="button"]:focus-visible{outline:2px solid #F2C14E;outline-offset:2px}
+.num,.tabular,.purse,.tbl td.mono{font-variant-numeric:tabular-nums}
+@media (max-width:768px){.btn,.tab,.langs button{min-height:44px}}

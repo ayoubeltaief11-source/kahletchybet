@@ -91,16 +91,16 @@ export default function KBLobby() {
       <WinTicker/>
 
       <header className="kb-hero">
-        <div className="kb-hero-bg"/><div className="kb-hero-grain"/>
+        <div className="kb-hero-bg"/>
         <div className="kb-hero-in">
           <span className="kb-demo big">Demo</span>
           <h1>kahlatchy<em>bet</em> casino</h1>
           <p>{totalCount + EXCLUSIVE_COUNT} simulation titles. {EXCLUSIVE_COUNT} are studio exclusives, {newCount} run on the new studio engines with server-settled rounds, and {KB_GAMES.length} stay available in the classic catalog. Every game shows its RTP because the long-run result is the lesson.</p>
           <div className="kb-stats">
             <div><b>{totalCount + EXCLUSIVE_COUNT}</b><span>Titles</span></div>
-            <div><b>{newCount + EXCLUSIVE_COUNT}</b><span>Studio</span></div>
-            <div><b>{KB_GAMES.length}</b><span>Classic</span></div>
-            <div><b>0.00</b><span>Start balance</span></div>
+            <div><b className="num">{newCount + EXCLUSIVE_COUNT}</b><span>Studio</span></div>
+            <div><b className="num">{KB_GAMES.length}</b><span>Classic</span></div>
+            <div><b className="num">0.00</b><span>Start balance</span></div>
           </div>
         </div>
       </header>

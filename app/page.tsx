@@ -57,7 +57,7 @@ export default function Home() {
                   {f.markets[0].picks.slice(0, 3).map((p: any, i: number) => <div key={i} className="odd"><i>{p.label}</i><b>{Number(p.price).toFixed(2)}</b></div>)}
                 </div>
               )}
-              <div className="xxs faint ctr" style={{ marginTop: 8 }}>{f.markets.length} markets available</div>
+              <div className="xxs faint ctr num" style={{ marginTop: 8 }}>{lang === "ar" ? `${f.markets.length} سوق متاح` : lang === "fr" ? `${f.markets.length} marchés` : `${f.markets.length} markets available`}</div>
             </Link>
           ))}
         </div>
@@ -80,14 +80,14 @@ export default function Home() {
                 <Icon name={s.icon} />
               </div>
               <div className="grow"><b style={{ fontSize: 14 }}>{lang === "ar" ? s.ar : lang === "fr" ? s.fr : s.en}</b>
-                <div className="xxs faint">Rich markets</div></div>
+                <div className="xxs faint">{lang === "ar" ? "أسواق متعددة ومباشرة" : lang === "fr" ? "Marchés variés" : "Rich markets"}</div></div>
             </Link>
           ))}
         </div>
       </section>
 
       <section>
-        <h2 className="h2"><Icon name="plug" />Casino categories</h2>
+        <h2 className="h2"><Icon name="plug" />{lang === "ar" ? "تصنيفات الكازينو" : lang === "fr" ? "Catégories casino" : "Casino categories"}</h2>
         <div className="grid g4">
           {CASINO_CATEGORIES.map(c => (
             <Link key={c.key} href={"/casino/" + c.key} className="card hov pad" style={{ borderColor: c.hue + "33" }}>
