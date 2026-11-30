@@ -33,7 +33,7 @@ export default function Learn() {
       </div>
 
       <div className="k8-lead">
-        This platform is a simulator. The unit TD has no monetary value and cannot be bought, sold, رصيدed or سحبn.
+        This platform is a simulator. The unit TD has no monetary value and cannot be bought, sold, deposited or withdrawn.
         Every game here shows its numbers openly, because understanding those numbers is the entire point.
       </div>
 
@@ -52,7 +52,7 @@ export default function Learn() {
           <h2>House edge</h2>
           <p>The house edge is simply 100% minus RTP. It is the built-in mathematical advantage. In our European roulette the single zero is the whole edge: a straight number pays 36x but there are 37 pockets, so the edge is 1/37 = 2.70%.</p>
           <p className="k8-key">No betting pattern, streak or system removes the edge.</p>
-          <div className="k8-facts">
+          <div className="k8-facts num">
             <div><span>Crash</span><b>3.0%</b></div>
             <div><span>Slots</span><b>3.5%</b></div>
             <div><span>Roulette</span><b>2.7%</b></div>
@@ -86,7 +86,7 @@ export default function Learn() {
       <section className="k8-calc">
         <h2>Long-run calculator</h2>
         <p>Move the sliders. This is the expected outcome, not a prediction of any single session.</p>
-        <div className="k8-sliders">
+        <div className="k8-sliders num">
           <label><span>Bet per round</span><input type="range" min={1} max={100} value={bet} onChange={function (e) { setBet(Number(e.target.value)); }}/><em>{bet} TD</em></label>
           <label><span>Rounds played</span><input type="range" min={50} max={5000} step={50} value={spins} onChange={function (e) { setSpins(Number(e.target.value)); }}/><em>{spins}</em></label>
           <label><span>Game RTP</span><input type="range" min={90} max={99} step={0.5} value={rtp} onChange={function (e) { setRtp(Number(e.target.value)); }}/><em>{rtp.toFixed(1)}%</em></label>
