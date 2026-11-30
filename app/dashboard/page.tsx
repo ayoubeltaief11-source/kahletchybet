@@ -20,7 +20,7 @@ export default function Dashboard() {
     const r = await fetch("/api/profile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
     const d = await r.json();
     if (!d.ok) return toast(d.error ?? "Update failed", "e");
-    refresh(); toast("Profile updated", "j");
+    refresh(); toast(lang === "ar" ? "تم تحديث الملف الشخصي" : lang === "fr" ? "Profil mis à jour" : "Profile updated", "j");
   };
   const staked = bets.reduce((a, b) => a + b.stake, 0);
   const potential = bets.reduce((a, b) => a + b.potential, 0);
@@ -38,7 +38,7 @@ export default function Dashboard() {
               <span className="tag j">DEMO ACCOUNT</span>
             </div>
           </div>
-          <div className="ctr"><div className="xxs dim" style={{ letterSpacing: 1.2, fontWeight: 800 }}>BALANCE</div>
+          <div className="ctr"><div className="xxs dim" style={{ letterSpacing: 1.2, fontWeight: 800 }}>{lang === "ar" ? "الرصيد" : lang === "fr" ? "SOLDE" : "BALANCE"}</div>
             <div className="num" style={{ fontSize: 28, fontWeight: 900, color: "var(--gold-hi)" }}>{fmt(me.balance)}</div></div>
         </div>
       </div>
@@ -54,12 +54,12 @@ export default function Dashboard() {
         <button className={"tab" + (tab === "bets" ? " on" : "")} onClick={() => setTab("bets")}>Bet history</button>
         <button className={"tab" + (tab === "settings" ? " on" : "")} onClick={() => setTab("settings")}>Account settings</button>
         <Link href="/wallet" className="tab">Wallet </Link>
-        {(me.role === "primary_admin" || me.role === "secondary_admin" || me.role === "admin") && <Link href="/admin" className="tab">Admin console </Link>}
+        {(me.role === "primary_admin" || me.role === "secondary_admin" || me.role === "admin") && <Link href="/admin" className="tab">{lang === "ar" ? "لوحة الإدارة" : lang === "fr" ? "Console admin" : "Admin console"}</Link>}
       </div>
 
       {tab === "bets" && (
         <div className="col">
-          <div className="note a">Demo bets remain <b>OPEN</b>. Automatic settlement activates only when a verified result feed is connected  outcomes are never invented.</div>
+          <div className="note a">{lang === "ar" ? "تبقى الرهانات التجريبية في حالة OPEN ضمن وضع المحاكاة التعليمي ولا يتم اختراع نتائج." : lang === "fr" ? "Les paris démo restent OPEN dans cette simulation éducative ; aucun résultat n'est inventé." : "Demo bets remain OPEN in this educational simulation; outcomes are never invented."}</div>
           {!bets.length && <div className="empty"><Icon name="ticket" /><div>{lang === "ar" ? "لا توجد رهانات مسجلة بعد." : lang === "fr" ? "Aucun pari pour le moment." : "No bets yet."}</div><Link href="/sports" className="btn g s" style={{ marginTop: 14 }}>{lang === "ar" ? "فتح قسم الرياضة" : lang === "fr" ? "Ouvrir le sport" : "Open sportsbook"}</Link></div>}
           {bets.map(b => {
             let sels: any[] = []; try { sels = JSON.parse(b.payload); } catch {}

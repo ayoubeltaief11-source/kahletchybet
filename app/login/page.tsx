@@ -31,7 +31,7 @@ export default function Login() {
         return;
       }
       await refresh();
-      toast("Welcome back, " + d.user.name, "j");
+      toast((lang === "ar" ? "أهلاً بعودتك، " : lang === "fr" ? "Bon retour, " : "Welcome back, ") + d.user.name, "j");
       if (d.mustChangePassword === true && d.promptShown !== true) {
         setPrompt({ user: d.user.name });
         return;
@@ -39,7 +39,7 @@ export default function Login() {
       window.location.assign("/dashboard");
     } catch {
       setBusy(false);
-      setErr("Network error");
+      setErr(lang === "ar" ? "خطأ في الاتصال بالشبكة" : lang === "fr" ? "Erreur réseau" : "Network error");
     }
   };
 

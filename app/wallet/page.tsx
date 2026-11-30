@@ -30,7 +30,7 @@ export default function Wallet() {
     if (dailyClaimed) return;
     try { localStorage.setItem("pp_daily_claim", String(Date.now())); } catch (e) {}
     setDailyClaimed(true);
-    toast("Daily free credits added", "j");
+    toast(lang === "ar" ? "تمت إضافة رصيد TD المجاني اليومي" : lang === "fr" ? "Crédits TD quotidiens ajoutés" : "Daily free credits added", "j");
     refresh();
   };
 
@@ -54,7 +54,7 @@ export default function Wallet() {
         <div className="xs dim">{tr(lang, "balance")}</div>
         <div className="h1 num" style={{ marginTop: 6 }}>{fmt(me.balance)} TD</div>
         <div className="note g mt" style={{ fontSize: 12 }}>
-          <Icon name="info" /> Educational demo only. Virtual credits. No real money.
+          <Icon name="info" /> {lang === "ar" ? "عرض تعليمي فقط. أرصدة افتراضية بدون أموال حقيقية." : lang === "fr" ? "Démo éducative uniquement. Crédits virtuels sans argent réel." : "Educational demo only. Virtual credits. No real money."}
         </div>
       </div>
 
