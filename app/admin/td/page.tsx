@@ -236,7 +236,7 @@ export default function AdminTD() {
               {isAr ? "إنشاء حساب جديد" : "Create New Account"}
             </h3>
             <p style={{ fontSize: 12, color: "var(--k2-dim)", margin: "4px 0 0" }}>
-              {isAr ? "إنشاء حساب مستخدم أو أدمن ثانوي بكلمة سر مؤقتة تظهر مرة واحدة." : "Create a user or secondary admin with a one-time temporary password."}
+              ((me?.role === "primary_admin" || me?.role === "admin") ? (isAr ? "إنشاء حساب مستخدم أو أدمن ثانوي بكلمة سر مؤقتة تظهر مرة واحدة." : "Create a user or secondary admin with a one-time temporary password.") : (isAr ? "إنشاء حساب مستخدم عادي بكلمة سر مؤقتة تظهر مرة واحدة." : "Create a regular user account with a one-time temporary password."))
             </p>
           </div>
           <span className="kb-demobadge">TD</span>
@@ -293,7 +293,7 @@ export default function AdminTD() {
                 }}
               >
                 <option value="user">{isAr ? "مستخدم عادي (User)" : "Regular User"}</option>
-                <option value="secondary_admin">{isAr ? "أدمن ثانوي (Secondary Admin)" : "Secondary Admin"}</option>
+                {(me?.role === "primary_admin" || me?.role === "admin") && <option value="secondary_admin">{isAr ? "أدمن ثانوي (Secondary Admin)" : "Secondary Admin"}</option>}
               </select>
             </label>
           </div>
