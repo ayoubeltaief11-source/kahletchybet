@@ -3,12 +3,59 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { SCHEMA } from "./schema.mjs";
 
-export type Role = "user" | "admin";
-export interface User { id: string; email: string; name: string; password: string; role: Role; avatar: string; balance: number; banned: boolean; must_change_password: boolean; password_prompt_shown?: boolean; created: number; }
+export type Role = "user" | "secondary_admin" | "primary_admin";
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  password: string;
+  role: Role;
+  avatar: string;
+  balance: number;
+  is_unlimited?: boolean;
+  banned: boolean;
+  must_change_password: boolean;
+  password_prompt_shown?: boolean;
+  created: number;
+}
 export interface Session { token: string; user_id: string; expires: number; created: number; }
 export interface Entry { id: string; user_id: string; kind: string; amount: number; before: number; after: number; note: string; created: number; }
+export interface SecondaryWithdrawal {
+  id: string;
+  secondary_admin_id: string;
+  secondary_admin_email: string;
+  target_user_id: string;
+  target_user_email: string;
+  amount: number;
+  secondary_before: number;
+  secondary_after: number;
+  target_before: number;
+  target_after: number;
+  note: string;
+  created: number;
+}
 export interface BetRow { id: string; user_id: string; payload: string; stake: number; odds: number; potential: number; status: string; created: number; settled: number | null; }
 export interface Game { id: string; name: string; provider: string; category: string; external_id: string; launch_url: string; thumbnail: string; status: string; domains: string; config: string; featured: boolean; sort: number; created: number; }
+
+export function normalizeRole(raw: unknown): Role {
+  if (raw === "primary_admin" || raw === "admin") return "primary_admin";
+  if (raw === "secondary_admin") return "secondary_admin";
+  return "user";
+}
+
+export function isPrimaryAdmin(u: Pick<User, "role" | "is_unlimited"> | null | undefined): boolean {
+  if (!u) return false;
+  return normalizeRole(u.role) === "primary_admin" || u.is_unlimited === true;
+}
+
+export function isSecondaryAdmin(u: Pick<User, "role"> | null | undefined): boolean {
+  if (!u) return false;
+  return normalizeRole(u.role) === "secondary_admin";
+}
+
+export function isAnyAdmin(u: Pick<User, "role" | "is_unlimited"> | null | undefined): boolean {
+  return isPrimaryAdmin(u) || isSecondaryAdmin(u);
+}
 
 export const nid = () => randomBytes(12).toString("hex");
 export const now = () => Date.now();
@@ -25,9 +72,16 @@ export function verifyPassword(pw: string, stored: string) {
 }
 export const hashToken = (t: string) => createHash("sha256").update(t).digest("hex");
 
-/* ---------------- storage drivers ---------------- */
-interface Shape { users: User[]; sessions: Session[]; ledger: Entry[]; bets: BetRow[]; games: Game[]; settings: Record<string, string>; }
-const EMPTY: Shape = { users: [], sessions: [], ledger: [], bets: [], games: [], settings: {} };
+interface Shape {
+  users: User[];
+  sessions: Session[];
+  ledger: Entry[];
+  secondary_withdrawals: SecondaryWithdrawal[];
+  bets: BetRow[];
+  games: Game[];
+  settings: Record<string, string>;
+}
+const EMPTY: Shape = { users: [], sessions: [], ledger: [], secondary_withdrawals: [], bets: [], games: [], settings: {} };
 
 let pg: any = null; let pgReady: Promise<void> | null = null;
 const URL_PG = process.env.POSTGRES_URL || process.env.DATABASE_URL || "";
@@ -52,7 +106,11 @@ let chain: Promise<any> = Promise.resolve();
 function load(): Shape {
   if (mem) return mem;
   try {
-    if (existsSync(DATA_FILE)) { mem = { ...EMPTY, ...JSON.parse(readFileSync(DATA_FILE, "utf8")) }; return mem!; }
+    if (existsSync(DATA_FILE)) {
+      const parsed = JSON.parse(readFileSync(DATA_FILE, "utf8"));
+      mem = { ...EMPTY, ...parsed, secondary_withdrawals: Array.isArray(parsed.secondary_withdrawals) ? parsed.secondary_withdrawals : [] };
+      return mem!;
+    }
   } catch {}
   mem = JSON.parse(JSON.stringify(EMPTY)); return mem!;
 }
@@ -65,33 +123,78 @@ function serial<T>(fn: () => T | Promise<T>): Promise<T> {
   return run;
 }
 
-/* ---------------- unified API ---------------- */
+function norm(r: any): User {
+  const role = normalizeRole(r.role);
+  const rawBal = Number(r.balance);
+  const isUnlim = r.is_unlimited === true || r.is_unlimited === "t" || role === "primary_admin" || rawBal < 0;
+  const safeBal = isUnlim ? 0 : Math.max(0, rawBal);
+  return {
+    ...r,
+    role,
+    balance: safeBal,
+    is_unlimited: isUnlim,
+    banned: r.banned === true || r.banned === "t",
+    must_change_password: r.must_change_password === true || r.must_change_password === "t",
+    password_prompt_shown: r.password_prompt_shown === true || r.password_prompt_shown === "t",
+    created: Number(r.created),
+  };
+}
+function normE(r: any): Entry { return { ...r, amount: Number(r.amount), before: Number(r.before), after: Number(r.after), created: Number(r.created) }; }
+function normSW(r: any): SecondaryWithdrawal {
+  return {
+    ...r,
+    amount: Number(r.amount),
+    secondary_before: Number(r.secondary_before),
+    secondary_after: Number(r.secondary_after),
+    target_before: Number(r.target_before),
+    target_after: Number(r.target_after),
+    created: Number(r.created),
+  };
+}
+function normB(r: any): BetRow { return { ...r, stake: Number(r.stake), odds: Number(r.odds), potential: Number(r.potential), created: Number(r.created), settled: r.settled ? Number(r.settled) : null }; }
+function normG(r: any): Game { return { ...r, featured: r.featured === true || r.featured === "t", sort: Number(r.sort), created: Number(r.created) }; }
+
 export const db = {
   async userByEmail(email: string): Promise<User | null> {
     const e = email.trim().toLowerCase();
     if (MODE === "postgres") { const s = await pgInit(); const r = await s`SELECT * FROM users WHERE email=${e} LIMIT 1`; return r[0] ? norm(r[0]) : null; }
-    return serial(() => load().users.find(u => u.email === e) ?? null);
+    return serial(() => { const u = load().users.find(x => x.email.toLowerCase() === e); return u ? norm(u) : null; });
   },
   async userById(id: string): Promise<User | null> {
     if (MODE === "postgres") { const s = await pgInit(); const r = await s`SELECT * FROM users WHERE id=${id} LIMIT 1`; return r[0] ? norm(r[0]) : null; }
-    return serial(() => load().users.find(u => u.id === id) ?? null);
+    return serial(() => { const u = load().users.find(x => x.id === id); return u ? norm(u) : null; });
   },
   async users(): Promise<User[]> {
     if (MODE === "postgres") { const s = await pgInit(); return (await s`SELECT * FROM users ORDER BY created DESC`).map(norm); }
-    return serial(() => [...load().users].sort((a, b) => b.created - a.created));
+    return serial(() => [...load().users].map(norm).sort((a, b) => b.created - a.created));
   },
   async createUser(u: User) {
-    if (MODE === "postgres") { const s = await pgInit(); await s`INSERT INTO users (id,email,name,password,role,avatar,balance,banned,must_change_password,password_prompt_shown,created) VALUES (${u.id},${u.email},${u.name},${u.password},${u.role},${u.avatar},${u.balance},${u.banned},${u.must_change_password === true},${u.password_prompt_shown === true},${u.created})`; return; }
-    await serial(() => { load().users.push(u); persist(); });
+    const role = normalizeRole(u.role);
+    const isUnlim = u.is_unlimited === true || role === "primary_admin";
+    const safeBal = isUnlim ? 0 : Math.max(0, Number(u.balance) || 0);
+    const emailNorm = u.email.trim().toLowerCase();
+    if (MODE === "postgres") {
+      const s = await pgInit();
+      await s`INSERT INTO users (id,email,name,password,role,avatar,balance,is_unlimited,banned,must_change_password,password_prompt_shown,created)
+        VALUES (${u.id},${emailNorm},${u.name},${u.password},${role},${u.avatar},${safeBal},${isUnlim},${u.banned === true},${u.must_change_password === true},${u.password_prompt_shown === true},${u.created})`;
+      return;
+    }
+    await serial(() => {
+      load().users.push({ ...u, email: emailNorm, role, balance: safeBal, is_unlimited: isUnlim });
+      persist();
+    });
   },
   async patchUser(id: string, patch: Partial<User>) {
     if (MODE === "postgres") {
       const s = await pgInit(); const cur = await db.userById(id); if (!cur) return;
-      const n = { ...cur, ...patch };
-      await s`UPDATE users SET name=${n.name}, avatar=${n.avatar}, role=${n.role}, banned=${n.banned}, balance=${n.balance}, password=${n.password}, must_change_password=${n.must_change_password === true}, password_prompt_shown=${n.password_prompt_shown === true} WHERE id=${id}`;
+      const n = norm({ ...cur, ...patch });
+      await s`UPDATE users SET name=${n.name}, avatar=${n.avatar}, role=${n.role}, banned=${n.banned}, balance=${n.balance}, is_unlimited=${n.is_unlimited === true}, password=${n.password}, must_change_password=${n.must_change_password === true}, password_prompt_shown=${n.password_prompt_shown === true} WHERE id=${id}`;
       return;
     }
-    await serial(() => { const d = load(); const i = d.users.findIndex(u => u.id === id); if (i >= 0) { d.users[i] = { ...d.users[i], ...patch }; persist(); } });
+    await serial(() => {
+      const d = load(); const i = d.users.findIndex(u => u.id === id);
+      if (i >= 0) { d.users[i] = norm({ ...d.users[i], ...patch }); persist(); }
+    });
   },
   async addSession(sess: Session) {
     if (MODE === "postgres") { const s = await pgInit(); await s`INSERT INTO sessions (token,user_id,expires,created) VALUES (${sess.token},${sess.user_id},${sess.expires},${sess.created})`; return; }
@@ -113,6 +216,19 @@ export const db = {
     if (MODE === "postgres") { const s = await pgInit(); return (await s`SELECT * FROM ledger ORDER BY created DESC LIMIT 800`).map(normE); }
     return serial(() => [...load().ledger].sort((a, b) => b.created - a.created).slice(0, 800));
   },
+  async secondaryWithdrawals(secondaryAdminId?: string): Promise<SecondaryWithdrawal[]> {
+    if (MODE === "postgres") {
+      const s = await pgInit();
+      const rows = secondaryAdminId
+        ? await s`SELECT * FROM secondary_withdrawals WHERE secondary_admin_id=${secondaryAdminId} ORDER BY created DESC LIMIT 300`
+        : await s`SELECT * FROM secondary_withdrawals ORDER BY created DESC LIMIT 500`;
+      return rows.map(normSW);
+    }
+    return serial(() => {
+      const list = load().secondary_withdrawals.map(normSW);
+      return (secondaryAdminId ? list.filter(x => x.secondary_admin_id === secondaryAdminId) : list).sort((a, b) => b.created - a.created).slice(0, 500);
+    });
+  },
   /* Atomic balance mutation + journal write. Never allows negative. */
   async post(uid: string, kind: string, amount: number, note: string): Promise<{ ok: boolean; msg: string; balance: number }> {
     const amt = Math.round(Math.abs(amount) * 100) / 100;
@@ -122,10 +238,15 @@ export const db = {
     if (MODE === "postgres") {
       const s = await pgInit();
       return await s.begin(async (tx: any) => {
-        const r = await tx`SELECT balance FROM users WHERE id=${uid} FOR UPDATE`;
+        const r = await tx`SELECT balance, role, is_unlimited FROM users WHERE id=${uid} FOR UPDATE`;
         if (!r[0]) return { ok: false, msg: "Account missing", balance: 0 };
+        const unlim = r[0].is_unlimited === true || normalizeRole(r[0].role) === "primary_admin";
         const before = Number(r[0].balance);
         const delta = kindUpper === "ADJUST" ? Math.round(amount * 100) / 100 : debit ? -amt : amt;
+        if (unlim) {
+          await tx`INSERT INTO ledger (id,user_id,kind,amount,before,after,note,created) VALUES (${nid()},${uid},${kind},${Math.abs(delta)},${before},${before},${note + " [unlimited source]"},${now()})`;
+          return { ok: true, msg: "ok", balance: before };
+        }
         const after = Math.round((before + delta) * 100) / 100;
         if (after < 0) return { ok: false, msg: "Insufficient demo balance", balance: before };
         await tx`UPDATE users SET balance=${after} WHERE id=${uid}`;
@@ -136,14 +257,119 @@ export const db = {
     return await serial(() => {
       const d = load(); const u = d.users.find(x => x.id === uid);
       if (!u) return { ok: false, msg: "Account missing", balance: 0 };
-      const before = u.balance;
+      const unlim = u.is_unlimited === true || normalizeRole(u.role) === "primary_admin";
+      const before = Number(u.balance);
       const delta = kindUpper === "ADJUST" ? Math.round(amount * 100) / 100 : debit ? -amt : amt;
+      if (unlim) {
+        d.ledger.unshift({ id: nid(), user_id: uid, kind, amount: Math.abs(delta), before, after: before, note: note + " [unlimited source]", created: now() });
+        persist();
+        return { ok: true, msg: "ok", balance: before };
+      }
       const after = Math.round((before + delta) * 100) / 100;
       if (after < 0) return { ok: false, msg: "Insufficient demo balance", balance: before };
       u.balance = after;
       d.ledger.unshift({ id: nid(), user_id: uid, kind, amount: Math.abs(delta), before, after, note, created: now() });
       persist();
       return { ok: true, msg: "ok", balance: after };
+    });
+  },
+  async transferBetweenUsers(
+    fromId: string,
+    toId: string,
+    amount: number,
+    note: string,
+    recordSecondaryWithdrawal = false
+  ): Promise<{ ok: boolean; msg: string; fromBalance: number; toBalance: number }> {
+    const amt = Math.round(amount * 100) / 100;
+    if (!isFinite(amt) || amt <= 0) return { ok: false, msg: "Invalid amount", fromBalance: 0, toBalance: 0 };
+    if (fromId === toId) return { ok: false, msg: "Source and target accounts must differ", fromBalance: 0, toBalance: 0 };
+
+    if (MODE === "postgres") {
+      const s = await pgInit();
+      return await s.begin(async (tx: any) => {
+        const [a, b] = [fromId, toId].sort();
+        const lockA = await tx`SELECT id, email, balance, role, is_unlimited FROM users WHERE id=${a} FOR UPDATE`;
+        const lockB = await tx`SELECT id, email, balance, role, is_unlimited FROM users WHERE id=${b} FOR UPDATE`;
+        const rows = [...lockA, ...lockB];
+        const fromRow = rows.find((x: any) => x.id === fromId);
+        const toRow = rows.find((x: any) => x.id === toId);
+        if (!fromRow || !toRow) return { ok: false, msg: "Account missing", fromBalance: 0, toBalance: 0 };
+
+        const fromRole = normalizeRole(fromRow.role);
+        const toRole = normalizeRole(toRow.role);
+        const fromUnlim = fromRow.is_unlimited === true || fromRole === "primary_admin";
+        const toUnlim = toRow.is_unlimited === true || toRole === "primary_admin";
+
+        const fromBefore = Number(fromRow.balance);
+        const toBefore = Number(toRow.balance);
+        if (!fromUnlim && Math.round((fromBefore - amt) * 100) < 0) {
+          return { ok: false, msg: "Insufficient balance", fromBalance: fromBefore, toBalance: toBefore };
+        }
+
+        const fromAfter = fromUnlim ? fromBefore : Math.round((fromBefore - amt) * 100) / 100;
+        const toAfter = toUnlim ? toBefore : Math.round((toBefore + amt) * 100) / 100;
+        const ts = now();
+
+        if (!fromUnlim) await tx`UPDATE users SET balance=${fromAfter} WHERE id=${fromId}`;
+        if (!toUnlim) await tx`UPDATE users SET balance=${toAfter} WHERE id=${toId}`;
+
+        await tx`INSERT INTO ledger (id,user_id,kind,amount,before,after,note,created) VALUES (${nid()},${fromId},'TRANSFER_OUT',${amt},${fromBefore},${fromAfter},${note + " -> " + toRow.email},${ts})`;
+        await tx`INSERT INTO ledger (id,user_id,kind,amount,before,after,note,created) VALUES (${nid()},${toId},'TRANSFER_IN',${amt},${toBefore},${toAfter},${note + " <- " + fromRow.email},${ts})`;
+
+        if (recordSecondaryWithdrawal && fromRole === "secondary_admin") {
+          await tx`INSERT INTO secondary_withdrawals (id,secondary_admin_id,secondary_admin_email,target_user_id,target_user_email,amount,secondary_before,secondary_after,target_before,target_after,note,created)
+            VALUES (${nid()},${fromId},${fromRow.email},${toId},${toRow.email},${amt},${fromBefore},${fromAfter},${toBefore},${toAfter},${note},${ts})`;
+        }
+
+        return { ok: true, msg: "ok", fromBalance: fromAfter, toBalance: toAfter };
+      });
+    }
+
+    return await serial(() => {
+      const d = load();
+      const fromU = d.users.find(x => x.id === fromId);
+      const toU = d.users.find(x => x.id === toId);
+      if (!fromU || !toU) return { ok: false, msg: "Account missing", fromBalance: 0, toBalance: 0 };
+
+      const fromRole = normalizeRole(fromU.role);
+      const toRole = normalizeRole(toU.role);
+      const fromUnlim = fromU.is_unlimited === true || fromRole === "primary_admin";
+      const toUnlim = toU.is_unlimited === true || toRole === "primary_admin";
+
+      const fromBefore = Number(fromU.balance);
+      const toBefore = Number(toU.balance);
+      if (!fromUnlim && Math.round((fromBefore - amt) * 100) < 0) {
+        return { ok: false, msg: "Insufficient balance", fromBalance: fromBefore, toBalance: toBefore };
+      }
+
+      const fromAfter = fromUnlim ? fromBefore : Math.round((fromBefore - amt) * 100) / 100;
+      const toAfter = toUnlim ? toBefore : Math.round((toBefore + amt) * 100) / 100;
+      const ts = now();
+
+      if (!fromUnlim) fromU.balance = fromAfter;
+      if (!toUnlim) toU.balance = toAfter;
+
+      d.ledger.unshift({ id: nid(), user_id: fromId, kind: "TRANSFER_OUT", amount: amt, before: fromBefore, after: fromAfter, note: note + " -> " + toU.email, created: ts });
+      d.ledger.unshift({ id: nid(), user_id: toId, kind: "TRANSFER_IN", amount: amt, before: toBefore, after: toAfter, note: note + " <- " + fromU.email, created: ts });
+
+      if (recordSecondaryWithdrawal && fromRole === "secondary_admin") {
+        d.secondary_withdrawals.unshift({
+          id: nid(),
+          secondary_admin_id: fromId,
+          secondary_admin_email: fromU.email,
+          target_user_id: toId,
+          target_user_email: toU.email,
+          amount: amt,
+          secondary_before: fromBefore,
+          secondary_after: fromAfter,
+          target_before: toBefore,
+          target_after: toAfter,
+          note,
+          created: ts,
+        });
+      }
+      persist();
+      return { ok: true, msg: "ok", fromBalance: fromAfter, toBalance: toAfter };
     });
   },
   async bets(uid: string): Promise<BetRow[]> {
@@ -195,25 +421,33 @@ export const db = {
   },
 };
 
-function norm(r: any): User { return { ...r, balance: Number(r.balance), banned: r.banned === true || r.banned === "t", created: Number(r.created) }; }
-function normE(r: any): Entry { return { ...r, amount: Number(r.amount), before: Number(r.before), after: Number(r.after), created: Number(r.created) }; }
-function normB(r: any): BetRow { return { ...r, stake: Number(r.stake), odds: Number(r.odds), potential: Number(r.potential), created: Number(r.created), settled: r.settled ? Number(r.settled) : null }; }
-function normG(r: any): Game { return { ...r, featured: r.featured === true || r.featured === "t", sort: Number(r.sort), created: Number(r.created) }; }
-
 /* Seed admin + demo catalogue once. */
 let seeded = false;
 export async function ensureSeed() {
   if (seeded) return; seeded = true;
   const email = (process.env.ADMIN_EMAIL || "admin@kahlatchybet.demo").toLowerCase();
-  if (!(await db.userByEmail(email))) {
+  const existingAdmin = await db.userByEmail(email);
+  if (!existingAdmin) {
     const id = nid();
-    await db.createUser({ id, email, name: "Administrator", password: hashPassword(process.env.ADMIN_PASSWORD || "ChangeMe123!"), role: "admin", avatar: "shield", balance: -1, must_change_password: false, banned: false, created: now() });
-    // ZERO START POLICY: Admin funds only
+    await db.createUser({
+      id,
+      email,
+      name: "Administrator",
+      password: hashPassword(process.env.ADMIN_PASSWORD || "ChangeMe123!"),
+      role: "primary_admin",
+      avatar: "shield",
+      balance: 0,
+      is_unlimited: true,
+      banned: false,
+      must_change_password: false,
+      created: now(),
+    });
+  } else if (!existingAdmin.is_unlimited || existingAdmin.role !== "primary_admin") {
+    await db.patchUser(existingAdmin.id, { role: "primary_admin", is_unlimited: true, balance: 0 });
   }
   if (!(await db.userByEmail("player@kahlatchybet.demo"))) {
     const id = nid();
-    await db.createUser({ id, email: "player@kahlatchybet.demo", name: "Demo Player", password: hashPassword("Player123!"), role: "user", avatar: "bolt", balance: 0, must_change_password: false, banned: false, created: now() });
-    // zero-start policy: no welcome credit
+    await db.createUser({ id, email: "player@kahlatchybet.demo", name: "Demo Player", password: hashPassword("Player123!"), role: "user", avatar: "bolt", balance: 0, is_unlimited: false, must_change_password: false, banned: false, created: now() });
   }
   if ((await db.games()).length === 0) {
     const seedGames: [string, string, string, boolean][] = [
@@ -250,7 +484,3 @@ export async function ensureSeed() {
     }
   }
 }
-
-
-
-
