@@ -13,7 +13,7 @@ function isPrimary(role?: string) {
 }
 
 export default function Admin() {
-  const { me, toast } = useApp();
+  const { me, lang, toast } = useApp();
   const [tab, setTab] = useState("overview");
   const [ov, setOv] = useState<any>(null);
   const [games, setGames] = useState<any[]>([]);
@@ -51,10 +51,10 @@ export default function Admin() {
   }, [primary, loadOv, loadGames, loadUsers]);
 
   if (!me) {
-    return <div className="empty"><Icon name="lock" /><div style={{ fontWeight: 750, marginBottom: 12 }}>Administrator sign-in required</div><Link href="/login" className="btn g">Sign in</Link></div>;
+    return <div className="empty"><Icon name="lock" /><div style={{ fontWeight: 750, marginBottom: 12 }}>{lang === "ar" ? "يتطلب تسجيل دخول المسؤول" : lang === "fr" ? "Connexion administrateur requise" : "Administrator sign-in required"}</div><Link href="/login" className="btn g">{lang === "ar" ? "تسجيل الدخول" : lang === "fr" ? "Connexion" : "Sign in"}</Link></div>;
   }
   if (!primary || denied) {
-    return <div className="empty"><Icon name="shield" /><div style={{ fontWeight: 750 }}>403  Primary administrator role required</div><div className="xs" style={{ marginTop: 8 }}>This route is protected on the server, not only in the interface.</div><Link href="/" className="btn o s" style={{ marginTop: 14 }}>Home</Link></div>;
+    return <div className="empty"><Icon name="shield" /><div style={{ fontWeight: 750 }}>{lang === "ar" ? "403 — صلاحية المسؤول الرئيسي مطلوبة" : lang === "fr" ? "403 — Rôle administrateur principal requis" : "403 — Primary administrator role required"}</div><div className="xs" style={{ marginTop: 8 }}>{lang === "ar" ? "هذا المسار محمي على الخادم وليس في الواجهة فقط." : lang === "fr" ? "Cette route est protégée côté serveur." : "This route is protected on the server, not only in the interface."}</div><Link href="/" className="btn o s" style={{ marginTop: 14 }}>{lang === "ar" ? "الرئيسية" : lang === "fr" ? "Accueil" : "Home"}</Link></div>;
   }
 
   const saveGame = async () => {
