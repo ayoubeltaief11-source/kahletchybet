@@ -7,7 +7,8 @@ import { fmt } from "@/lib/catalog";
 
 // هذه الصفحة مخصصة للإدارة فقط
 export default function AdminTD() {
-  const { me, toast } = useApp();
+  const { me, lang, toast } = useApp();
+  const isAr = lang === "ar";
   const [data, setData] = useState<any>(null);
   const [tab, setTab] = useState("funding");
   const [uid, setUid] = useState("");
@@ -15,6 +16,16 @@ export default function AdminTD() {
   const [defCap, setDefCap] = useState("30");
   const [busy, setBusy] = useState(false);
   const [q, setQ] = useState("");
+
+  const [newName, setNewName] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [newRole, setNewRole] = useState<"user" | "secondary_admin">("user");
+  const [creating, setCreating] = useState(false);
+  const [formErr, setFormErr] = useState("");
+  const [badField, setBadField] = useState<"name" | "email" | "password" | null>(null);
+  const [createdInfo, setCreatedInfo] = useState<{ userId: string; tempPassword: string; role: string } | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const load = useCallback(() => {
     fetch("/api/admin/td", { cache: "no-store" }).then(r => r.json()).then(d => {
@@ -34,10 +45,82 @@ export default function AdminTD() {
     toast(d.message ?? "Saved", "j"); load();
   };
 
+  const missingFields = !newName.trim() || !newEmail.trim() || newPassword.length < 6;
+
+  const createAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormErr("");
+    setBadField(null);
+    setCopied(false);
+
+    if (!newName.trim()) {
+      setBadField("name");
+      setFormErr(isAr ? "يرجى إدخال الاسم الكامل." : "Please enter full name.");
+      return;
+    }
+    if (!newEmail.trim() || !newEmail.includes("@")) {
+      setBadField("email");
+      setFormErr(isAr ? "يرجى إدخال بريد إلكتروني صحيح." : "Please enter a valid email address.");
+      return;
+    }
+    if (newPassword.length < 6) {
+      setBadField("password");
+      setFormErr(isAr ? "كلمة السر المؤقتة يجب أن تكون 6 أحرف على الأقل." : "Temporary password must be at least 6 characters.");
+      return;
+    }
+
+    setCreating(true);
+    try {
+      const res = await fetch("/api/admin/create-user", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: newName.trim(), email: newEmail.trim(), password: newPassword, role: newRole }),
+      });
+      const d = await res.json();
+      setCreating(false);
+      if (!res.ok || !d.ok) {
+        setFormErr(d.error || (isAr ? "تعذر إنشاء الحساب." : "Could not create account."));
+        return;
+      }
+      setCreatedInfo({ userId: String(d.userId || d.id || ""), tempPassword: newPassword, role: newRole });
+      setNewName("");
+      setNewEmail("");
+      setNewPassword("");
+      setNewRole("user");
+      toast(isAr ? "تم إنشاء الحساب بنجاح" : "Account created", "j");
+      load();
+    } catch {
+      setCreating(false);
+      setFormErr(isAr ? "خطأ في الاتصال بالشبكة." : "Network error.");
+    }
+  };
+
+  const copyTemp = async () => {
+    if (!createdInfo) return;
+    const text = `ID: ${createdInfo.userId}\nTemporary Password: ${createdInfo.tempPassword}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
+
   const users = (data?.users ?? []).filter((u: any) => (u.name + u.email + u.id).toLowerCase().includes(q.toLowerCase()));
 
+  const fieldStyle = (key: "name" | "email" | "password") => ({
+    padding: "10px 14px",
+    minHeight: 44,
+    fontSize: 13,
+    background: "var(--k2-void, #07090F)",
+    border: badField === key ? "1px solid var(--ember, #ef4444)" : "1px solid var(--k2-line2, rgba(255,255,255,0.14))",
+    borderRadius: "var(--k2-r-m, 10px)",
+    color: "var(--k2-txt, #f8fafc)",
+    outline: "none",
+  });
+
   return (
-    <div className="col">
+    <div className="col" dir={isAr ? "rtl" : "ltr"}>
       <div className="bt wrap">
         <h1 className="h2" style={{ margin: 0 }}><Icon name="shield" />TD Control Center</h1>
         <div className="row"><span className="kb-demobadge">Demo</span><Link href="/admin" className="btn o s">Main admin</Link></div>
@@ -146,62 +229,139 @@ export default function AdminTD() {
         </div>
       )}
 
-      <div className="k2-glass" style={{ marginTop: 24, padding: 20 }}>
-        <h3 style={{ marginBottom: 12, fontFamily: "var(--k2-display)", color: "var(--k2-gold2)", fontSize: 16 }}>Create New Account</h3>
-        <p style={{ fontSize: 12, color: "var(--k2-dim)", marginBottom: 16 }}>Create a new user or secondary admin. They must change password on first login.</p>
-        
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
-          <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <span style={{ fontSize: 10, color: "var(--k2-faint)", letterSpacing: 1, fontFamily: "var(--k2-font)", fontWeight: 800 }}>FULL NAME</span>
-            <input id="new-name" placeholder="e.g. Ahmed Ben Ali" className="k2-btn" style={{ padding: "10px 14px", fontFamily: "var(--k2-font)", fontSize: 13 }} />
-          </label>
-          <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <span style={{ fontSize: 10, color: "var(--k2-faint)", letterSpacing: 1, fontFamily: "var(--k2-font)", fontWeight: 800 }}>EMAIL</span>
-            <input id="new-email" placeholder="ahmed@example.com" className="k2-btn" type="email" style={{ padding: "10px 14px", fontFamily: "var(--k2-font)", fontSize: 13 }} />
-          </label>
-          <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <span style={{ fontSize: 10, color: "var(--k2-faint)", letterSpacing: 1, fontFamily: "var(--k2-font)", fontWeight: 800 }}>TEMPORARY PASSWORD</span>
-            <input id="new-password" placeholder="At least 6 characters" className="k2-btn" type="password" style={{ padding: "10px 14px", fontFamily: "var(--k2-font)", fontSize: 13 }} />
-          </label>
-          <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <span style={{ fontSize: 10, color: "var(--k2-faint)", letterSpacing: 1, fontFamily: "var(--k2-font)", fontWeight: 800 }}>ROLE</span>
-            <select id="new-role" className="k2-btn" style={{ padding: "10px 14px", fontFamily: "var(--k2-font)", fontSize: 13, background: "var(--k2-void)", border: "1px solid var(--k2-line2)", borderRadius: "var(--k2-r-m)", color: "var(--k2-txt)" }}>
-              <option value="user">Regular User</option>
-              <option value="secondary_admin">Secondary Admin</option>
-            </select>
-          </label>
+      <section className="k2-glass" style={{ marginTop: 24, padding: 20, border: "1px solid rgba(242,193,78,0.22)" }}>
+        <div className="bt wrap" style={{ marginBottom: 12 }}>
+          <div>
+            <h3 style={{ margin: 0, fontFamily: "var(--k2-display)", color: "#F2C14E", fontSize: 17, fontWeight: 800 }}>
+              {isAr ? "إنشاء حساب جديد" : "Create New Account"}
+            </h3>
+            <p style={{ fontSize: 12, color: "var(--k2-dim)", margin: "4px 0 0" }}>
+              {isAr ? "إنشاء حساب مستخدم أو أدمن ثانوي بكلمة سر مؤقتة تظهر مرة واحدة." : "Create a user or secondary admin with a one-time temporary password."}
+            </p>
+          </div>
+          <span className="kb-demobadge">TD</span>
         </div>
-        
-        <button 
-          className="k2-btn k2-btn-gold" 
-          style={{ width: "100%", padding: "12px 24px", fontFamily: "var(--k2-font)", fontSize: 13, fontWeight: 900, letterSpacing: 1 }}
-          onClick={async () => {
-            const name = (document.getElementById("new-name") as HTMLInputElement)?.value;
-            const email = (document.getElementById("new-email") as HTMLInputElement)?.value;
-            const password = (document.getElementById("new-password") as HTMLInputElement)?.value;
-            const role = (document.getElementById("new-role") as HTMLSelectElement)?.value;
-            if (!name || !email || !password) return alert("Please fill all fields");
-            try {
-              const res = await fetch("/api/admin/create-user", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ name, email, password, role }),
-              });
-              const data = await res.json();
-              if (res.ok) {
-                alert("Account created successfully!\n\nUser ID: " + data.userId + "\nTemporary Password: " + password);
-                window.location.reload();
-              } else {
-                alert("Error: " + (data.error || "Unknown error"));
-              }
-            } catch (e) {
-              alert("Network error");
-            }
-          }}
-        >
-          Create Account
-        </button>
-      </div>
+
+        <form onSubmit={createAccount}>
+          <div className="grid g2" style={{ gap: 14, marginBottom: 14 }}>
+            <label className="f" style={{ margin: 0 }}>
+              <span style={{ fontSize: 11, color: "#F2C14E", fontWeight: 800 }}>{isAr ? "الاسم الكامل" : "FULL NAME"}</span>
+              <input
+                type="text"
+                value={newName}
+                onChange={e => { setNewName(e.target.value); if (badField === "name") setBadField(null); }}
+                placeholder={isAr ? "مثال: أحمد بن علي" : "e.g. Ahmed Ben Ali"}
+                style={fieldStyle("name")}
+              />
+            </label>
+
+            <label className="f" style={{ margin: 0 }}>
+              <span style={{ fontSize: 11, color: "#F2C14E", fontWeight: 800 }}>{isAr ? "البريد الإلكتروني" : "EMAIL"}</span>
+              <input
+                type="email"
+                value={newEmail}
+                onChange={e => { setNewEmail(e.target.value); if (badField === "email") setBadField(null); }}
+                placeholder="ahmed@example.com"
+                style={fieldStyle("email")}
+              />
+            </label>
+
+            <label className="f" style={{ margin: 0 }}>
+              <span style={{ fontSize: 11, color: "#F2C14E", fontWeight: 800 }}>{isAr ? "كلمة السر المؤقتة" : "TEMPORARY PASSWORD"}</span>
+              <input
+                type="password"
+                value={newPassword}
+                onChange={e => { setNewPassword(e.target.value); if (badField === "password") setBadField(null); }}
+                placeholder={isAr ? "6 أحرف على الأقل" : "At least 6 characters"}
+                style={fieldStyle("password")}
+              />
+            </label>
+
+            <label className="f" style={{ margin: 0 }}>
+              <span style={{ fontSize: 11, color: "#F2C14E", fontWeight: 800 }}>{isAr ? "الدور" : "ROLE"}</span>
+              <select
+                value={newRole}
+                onChange={e => setNewRole(e.target.value as "user" | "secondary_admin")}
+                style={{
+                  padding: "10px 14px",
+                  minHeight: 44,
+                  fontSize: 13,
+                  background: "var(--k2-void, #07090F)",
+                  border: "1px solid var(--k2-line2, rgba(255,255,255,0.14))",
+                  borderRadius: "var(--k2-r-m, 10px)",
+                  color: "var(--k2-txt, #f8fafc)",
+                }}
+              >
+                <option value="user">{isAr ? "مستخدم عادي (User)" : "Regular User"}</option>
+                <option value="secondary_admin">{isAr ? "أدمن ثانوي (Secondary Admin)" : "Secondary Admin"}</option>
+              </select>
+            </label>
+          </div>
+
+          {formErr && (
+            <div className="note e mb" role="alert" style={{ borderColor: "var(--ember, #ef4444)" }}>
+              {formErr}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            className="k2-btn k2-btn-gold"
+            disabled={creating || missingFields}
+            style={{
+              width: "100%",
+              minHeight: 44,
+              padding: "12px 24px",
+              fontWeight: 900,
+              background: "#F2C14E",
+              color: "#07090F",
+              opacity: creating || missingFields ? 0.55 : 1,
+            }}
+          >
+            {creating
+              ? (isAr ? "جاري الإنشاء..." : "Creating...")
+              : (isAr ? "إنشاء الحساب" : "Create Account")}
+          </button>
+        </form>
+
+        {createdInfo && (
+          <div
+            className="note g mt"
+            style={{
+              border: "1px solid rgba(34,197,94,0.45)",
+              background: "rgba(34,197,94,0.10)",
+              padding: 14,
+            }}
+          >
+            <div style={{ fontWeight: 800, marginBottom: 6 }}>
+              {isAr ? "تم إنشاء الحساب — احفظ كلمة السر المؤقتة الآن (تظهر مرة واحدة):" : "Account created — copy temporary password now (shown once):"}
+            </div>
+            <div className="mono xs" style={{ display: "grid", gap: 4, marginBottom: 10 }}>
+              <div>ID: {createdInfo.userId}</div>
+              <div>Temporary Password: {createdInfo.tempPassword}</div>
+              <div>Role: {createdInfo.role}</div>
+            </div>
+            <div className="row wrap" style={{ gap: 8 }}>
+              <button
+                type="button"
+                className="btn g s"
+                style={{ minHeight: 44 }}
+                onClick={copyTemp}
+              >
+                {copied ? (isAr ? "تم النسخ" : "Copied") : (isAr ? "نسخ البيانات" : "Copy credentials")}
+              </button>
+              <button
+                type="button"
+                className="btn o s"
+                style={{ minHeight: 44 }}
+                onClick={() => { setCreatedInfo(null); setCopied(false); }}
+              >
+                {isAr ? "إخفاء" : "Dismiss"}
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
     </div>
   );
 }
@@ -218,6 +378,3 @@ function CapRow({ u, busy, onSave }: { u: any; busy: boolean; onSave: (v: number
     </tr>
   );
 }
-
-
-
