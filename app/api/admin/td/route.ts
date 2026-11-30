@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const Body = z.object({
-  action: z.enum(["deposit", "withdraw", "cap", "defaultCap"]),
+  action: z.enum(["deposit", "withdraw", "cap", "defaultCap", "delete"]),
   userId: z.string().max(80).optional(),
   amount: z.number().optional(),
 });
@@ -75,6 +75,16 @@ export async function POST(req: Request) {
     if (!userId) return bad("User ID is required", 400);
     const target = await db.userById(userId);
     if (!target) return bad("No account with that ID", 404);
+    if (action === "delete") {
+      if (target.id === actor.id) return bad("You cannot delete your own account", 400);
+      if (secondary && target.role !== "user") {
+        return bad("Forbidden: Secondary admin can only delete regular user accounts", 403);
+      }
+      if (!primary && !secondary) return bad("Forbidden: Admin access required", 403);
+      await db.deleteUser(target.id);
+      await td.log(actor.email, "DELETE_USER", target.id, "Deleted account " + target.email);
+      return ok({ message: "Account deleted permanently" });
+    }
     const v = Number(amount);
     if (!isFinite(v) || v <= 0) return bad("Enter a positive amount", 400);
 

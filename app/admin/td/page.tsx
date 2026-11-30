@@ -6,6 +6,65 @@ import Icon from "@/components/Icon";
 import { fmt } from "@/lib/catalog";
 
 // هذه الصفحة مخصصة للإدارة فقط
+const TD_CREATE_STYLE = `
+.td-create-card {
+  margin-top: 24px;
+  padding: 22px;
+  border-radius: var(--k2-r-l, 14px);
+  background: linear-gradient(160deg, rgba(20, 26, 40, 0.92), rgba(7, 9, 15, 0.96));
+  border: 1px solid rgba(242, 193, 78, 0.28);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+}
+.td-create-field {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  font-size: 13px;
+  background: #07090F;
+  color: #F8FAFC;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--k2-r-m, 10px);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.td-create-field:hover {
+  border-color: rgba(242, 193, 78, 0.55);
+}
+.td-create-field:focus,
+.td-create-field:focus-visible,
+.td-create-btn:focus-visible,
+.td-copy-btn:focus-visible {
+  outline: 2px solid #F2C14E;
+  outline-offset: 2px;
+  border-color: #F2C14E;
+}
+.td-create-field.is-err {
+  border-color: #EF4444;
+  box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.35);
+}
+.td-create-btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 12px 24px;
+  font-weight: 900;
+  border-radius: var(--k2-r-m, 10px);
+  background: #F2C14E;
+  color: #07090F;
+  border: none;
+  cursor: pointer;
+}
+.td-create-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+.td-create-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.td-copy-btn {
+  min-height: 44px;
+  padding: 10px 16px;
+}
+`;
+
 export default function AdminTD() {
   const { me, lang, toast } = useApp();
   const isAr = lang === "ar";
@@ -163,7 +222,24 @@ export default function AdminTD() {
                   <td className="mono xs">{fmt(u.balance)}</td>
                   <td className="mono xs" style={{ color: u.net >= 0 ? "var(--jade)" : "var(--ember)" }}>{u.net.toFixed(2)}</td>
                   <td className="mono xs">{u.headroom.toFixed(2)}</td>
-                  <td><button className="btn o x" onClick={() => { setUid(u.id); setTab("funding"); }}>Select</button></td>
+                  <td><div className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
+                    <button className="btn o x" onClick={() => { setUid(u.id); setTab("funding"); }}>Select</button>
+                    {(u.id !== me?.id && ((me?.role === "primary_admin" || me?.role === "admin") || u.role === "user")) && (
+                      <button
+                        type="button"
+                        className="btn d x td-copy-btn"
+                        disabled={busy}
+                        onClick={() => {
+                          const msg = isAr
+                            ? "هل أنت متأكد من حذف الحساب نهائياً: " + u.email + "؟"
+                            : "Permanently delete account " + u.email + "?";
+                          if (window.confirm(msg)) act("delete", u.id);
+                        }}
+                      >
+                        {isAr ? "حذف" : "Delete"}
+                      </button>
+                    )}
+                  </div></td>
                 </tr>
               ))}</tbody>
             </table></div>
@@ -229,97 +305,97 @@ export default function AdminTD() {
         </div>
       )}
 
-      <section className="k2-glass" style={{ marginTop: 24, padding: 20, border: "1px solid rgba(242,193,78,0.22)" }}>
-        <div className="bt wrap" style={{ marginBottom: 12 }}>
+      <style>{TD_CREATE_STYLE}</style>
+      <section className="td-create-card" dir={isAr ? "rtl" : "ltr"}>
+        <div className="bt wrap" style={{ marginBottom: 14 }}>
           <div>
-            <h3 style={{ margin: 0, fontFamily: "var(--k2-display)", color: "#F2C14E", fontSize: 17, fontWeight: 800 }}>
+            <h3 style={{ margin: 0, fontFamily: "var(--k2-display)", color: "#F2C14E", fontSize: 18, fontWeight: 800 }}>
               {isAr ? "إنشاء حساب جديد" : "Create New Account"}
             </h3>
             <p style={{ fontSize: 12, color: "var(--k2-dim)", margin: "4px 0 0" }}>
-              ((me?.role === "primary_admin" || me?.role === "admin") ? (isAr ? "إنشاء حساب مستخدم أو أدمن ثانوي بكلمة سر مؤقتة تظهر مرة واحدة." : "Create a user or secondary admin with a one-time temporary password.") : (isAr ? "إنشاء حساب مستخدم عادي بكلمة سر مؤقتة تظهر مرة واحدة." : "Create a regular user account with a one-time temporary password."))
+              {((me?.role === "primary_admin" || me?.role === "admin")
+                ? (isAr ? "إنشاء حساب مستخدم أو أدمن ثانوي بكلمة سر مؤقتة تظهر مرة واحدة." : "Create a user or secondary admin with a one-time temporary password.")
+                : (isAr ? "إنشاء حساب مستخدم عادي بكلمة سر مؤقتة تظهر مرة واحدة." : "Create a regular user account with a one-time temporary password."))}
             </p>
           </div>
-          <span className="kb-demobadge">TD</span>
+          <span className="kb-demobadge">DEMO</span>
         </div>
 
-        <form onSubmit={createAccount}>
+        <form onSubmit={createAccount} noValidate>
           <div className="grid g2" style={{ gap: 14, marginBottom: 14 }}>
             <label className="f" style={{ margin: 0 }}>
-              <span style={{ fontSize: 11, color: "#F2C14E", fontWeight: 800 }}>{isAr ? "الاسم الكامل" : "FULL NAME"}</span>
+              <span style={{ fontSize: 12, color: "#F2C14E", fontWeight: 800, marginBottom: 6, display: "block" }}>
+                {isAr ? "الاسم الكامل" : "Full Name"}
+              </span>
               <input
                 type="text"
                 value={newName}
                 onChange={e => { setNewName(e.target.value); if (badField === "name") setBadField(null); }}
                 placeholder={isAr ? "مثال: أحمد بن علي" : "e.g. Ahmed Ben Ali"}
-                style={fieldStyle("name")}
+                className={"td-create-field" + (badField === "name" ? " is-err" : "")}
               />
             </label>
 
             <label className="f" style={{ margin: 0 }}>
-              <span style={{ fontSize: 11, color: "#F2C14E", fontWeight: 800 }}>{isAr ? "البريد الإلكتروني" : "EMAIL"}</span>
+              <span style={{ fontSize: 12, color: "#F2C14E", fontWeight: 800, marginBottom: 6, display: "block" }}>
+                {isAr ? "البريد الإلكتروني" : "Email"}
+              </span>
               <input
                 type="email"
                 value={newEmail}
                 onChange={e => { setNewEmail(e.target.value); if (badField === "email") setBadField(null); }}
                 placeholder="ahmed@example.com"
-                style={fieldStyle("email")}
+                className={"td-create-field" + (badField === "email" ? " is-err" : "")}
               />
             </label>
 
             <label className="f" style={{ margin: 0 }}>
-              <span style={{ fontSize: 11, color: "#F2C14E", fontWeight: 800 }}>{isAr ? "كلمة السر المؤقتة" : "TEMPORARY PASSWORD"}</span>
+              <span style={{ fontSize: 12, color: "#F2C14E", fontWeight: 800, marginBottom: 6, display: "block" }}>
+                {isAr ? "كلمة السر المؤقتة" : "Temporary Password"}
+              </span>
               <input
                 type="password"
                 value={newPassword}
                 onChange={e => { setNewPassword(e.target.value); if (badField === "password") setBadField(null); }}
                 placeholder={isAr ? "6 أحرف على الأقل" : "At least 6 characters"}
-                style={fieldStyle("password")}
+                className={"td-create-field" + (badField === "password" ? " is-err" : "")}
               />
             </label>
 
             <label className="f" style={{ margin: 0 }}>
-              <span style={{ fontSize: 11, color: "#F2C14E", fontWeight: 800 }}>{isAr ? "الدور" : "ROLE"}</span>
+              <span style={{ fontSize: 12, color: "#F2C14E", fontWeight: 800, marginBottom: 6, display: "block" }}>
+                {isAr ? "الدور" : "Role"}
+              </span>
               <select
                 value={newRole}
                 onChange={e => setNewRole(e.target.value as "user" | "secondary_admin")}
-                style={{
-                  padding: "10px 14px",
-                  minHeight: 44,
-                  fontSize: 13,
-                  background: "var(--k2-void, #07090F)",
-                  border: "1px solid var(--k2-line2, rgba(255,255,255,0.14))",
-                  borderRadius: "var(--k2-r-m, 10px)",
-                  color: "var(--k2-txt, #f8fafc)",
-                }}
+                className="td-create-field"
               >
                 <option value="user">{isAr ? "مستخدم عادي (User)" : "Regular User"}</option>
-                {(me?.role === "primary_admin" || me?.role === "admin") && <option value="secondary_admin">{isAr ? "أدمن ثانوي (Secondary Admin)" : "Secondary Admin"}</option>}
+                {(me?.role === "primary_admin" || me?.role === "admin") && (
+                  <option value="secondary_admin">{isAr ? "أدمن ثانوي (Secondary Admin)" : "Secondary Admin"}</option>
+                )}
               </select>
             </label>
           </div>
 
           {formErr && (
-            <div className="note e mb" role="alert" style={{ borderColor: "var(--ember, #ef4444)" }}>
+            <div
+              className="note e mb"
+              role="alert"
+              style={{ borderColor: "#EF4444", background: "rgba(239, 68, 68, 0.12)", color: "#FCA5A5" }}
+            >
               {formErr}
             </div>
           )}
 
           <button
             type="submit"
-            className="k2-btn k2-btn-gold"
+            className="td-create-btn"
             disabled={creating || missingFields}
-            style={{
-              width: "100%",
-              minHeight: 44,
-              padding: "12px 24px",
-              fontWeight: 900,
-              background: "#F2C14E",
-              color: "#07090F",
-              opacity: creating || missingFields ? 0.55 : 1,
-            }}
           >
             {creating
-              ? (isAr ? "جاري الإنشاء..." : "Creating...")
+              ? (isAr ? "جاري إنشاء الحساب..." : "Creating account...")
               : (isAr ? "إنشاء الحساب" : "Create Account")}
           </button>
         </form>
@@ -328,32 +404,31 @@ export default function AdminTD() {
           <div
             className="note g mt"
             style={{
-              border: "1px solid rgba(34,197,94,0.45)",
-              background: "rgba(34,197,94,0.10)",
-              padding: 14,
+              border: "1px solid rgba(34, 197, 94, 0.5)",
+              background: "rgba(34, 197, 94, 0.12)",
+              padding: 16,
+              borderRadius: "var(--k2-r-m, 10px)",
             }}
           >
-            <div style={{ fontWeight: 800, marginBottom: 6 }}>
+            <div style={{ fontWeight: 800, marginBottom: 8 }}>
               {isAr ? "تم إنشاء الحساب — احفظ كلمة السر المؤقتة الآن (تظهر مرة واحدة):" : "Account created — copy temporary password now (shown once):"}
             </div>
-            <div className="mono xs" style={{ display: "grid", gap: 4, marginBottom: 10 }}>
+            <div className="mono xs" style={{ fontVariantNumeric: "tabular-nums", display: "grid", gap: 4, marginBottom: 12 }}>
               <div>ID: {createdInfo.userId}</div>
-              <div>Temporary Password: {createdInfo.tempPassword}</div>
-              <div>Role: {createdInfo.role}</div>
+              <div>{isAr ? "كلمة السر المؤقتة" : "Temporary Password"}: {createdInfo.tempPassword}</div>
+              <div>{isAr ? "الدور" : "Role"}: {createdInfo.role}</div>
             </div>
-            <div className="row wrap" style={{ gap: 8 }}>
+            <div className="row wrap" style={{ gap: 10 }}>
               <button
                 type="button"
-                className="btn g s"
-                style={{ minHeight: 44 }}
+                className="btn g s td-copy-btn"
                 onClick={copyTemp}
               >
                 {copied ? (isAr ? "تم النسخ" : "Copied") : (isAr ? "نسخ البيانات" : "Copy credentials")}
               </button>
               <button
                 type="button"
-                className="btn o s"
-                style={{ minHeight: 44 }}
+                className="btn o s td-copy-btn"
                 onClick={() => { setCreatedInfo(null); setCopied(false); }}
               >
                 {isAr ? "إخفاء" : "Dismiss"}

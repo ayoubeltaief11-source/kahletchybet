@@ -184,6 +184,23 @@ export const db = {
       persist();
     });
   },
+  async deleteUser(id: string) {
+    if (MODE === "postgres") {
+      const s = await pgInit();
+      await s`DELETE FROM sessions WHERE user_id=${id}`;
+      await s`DELETE FROM bets WHERE user_id=${id}`;
+      await s`DELETE FROM ledger WHERE user_id=${id}`;
+      await s`DELETE FROM users WHERE id=${id}`;
+      return;
+    }
+    await serial(() => {
+      const d = load();
+      d.users = d.users.filter((u: any) => u.id !== id);
+      d.sessions = d.sessions.filter((s: any) => s.user_id !== id);
+      d.bets = d.bets.filter((b: any) => b.user_id !== id);
+      d.ledger = d.ledger.filter((l: any) => l.user_id !== id);
+    });
+  },
   async patchUser(id: string, patch: Partial<User>) {
     if (MODE === "postgres") {
       const s = await pgInit(); const cur = await db.userById(id); if (!cur) return;
