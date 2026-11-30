@@ -1,5 +1,4 @@
-"use client";
-import { useRouter } from "next/navigation";
+﻿"use client";
 import { useState } from "react";
 import Link from "next/link";
 import { useApp } from "@/components/Shell";
@@ -8,12 +7,11 @@ import { tr } from "@/lib/catalog";
 
 export default function Login() {
   const { lang, refresh, toast } = useApp();
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const [prompt, setPrompt] = useState<{ user: string; mustChange: boolean; promptShown: boolean } | null>(null);
+  const [prompt, setPrompt] = useState<{ user: string } | null>(null);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,10 +29,10 @@ export default function Login() {
         setErr(d.error ?? "Sign-in failed");
         return;
       }
-      refresh();
+      await refresh();
       toast("Welcome back, " + d.user.name, "j");
       if (d.mustChangePassword === true && d.promptShown !== true) {
-        setPrompt({ user: d.user.name, mustChange: true, promptShown: false });
+        setPrompt({ user: d.user.name });
         return;
       }
       window.location.assign("/dashboard");
@@ -48,6 +46,7 @@ export default function Login() {
     try {
       await fetch("/api/auth/skip-password-prompt", { method: "POST" });
     } catch {}
+    await refresh();
     window.location.assign("/dashboard");
   };
 
@@ -69,10 +68,10 @@ export default function Login() {
             </div>
           </div>
           <div className="row" style={{ gap: 10 }}>
-            <Link href="/change-password" className="btn g" style={{ flex: 1, padding: "14px 16px" }}>
+            <Link href="/change-password" className="btn g" style={{ flex: 1, padding: "14px 16px", minHeight: 44 }}>
               <Icon name="lock" />Change password
             </Link>
-            <button className="btn o" onClick={onLater} style={{ flex: 1, padding: "14px 16px" }}>
+            <button type="button" className="btn o" onClick={onLater} style={{ flex: 1, padding: "14px 16px", minHeight: 44 }}>
               Later
             </button>
           </div>
@@ -88,7 +87,6 @@ export default function Login() {
         <div className="ctr mb">
           <div className="crest" style={{ width: 58, height: 58, margin: "0 auto 14px" }} />
           <h1 className="h2" style={{ justifyContent: "center" }}>{tr(lang, "signin")}</h1>
-          <p className="xs dim" style={{ margin: 0 }}>Access your kahlatchybet demo account</p>
         </div>
         <form onSubmit={submit}>
           <label className="f">
@@ -100,7 +98,7 @@ export default function Login() {
             <input className="in" type="password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="" />
           </label>
           {err && <div className="note e mb">{err}</div>}
-          <button className="btn j w" disabled={busy}>{busy ? "Signing in" : tr(lang, "signin")}</button>
+          <button type="submit" className="btn j w" disabled={busy} style={{ minHeight: 44 }}>{busy ? "Signing in..." : tr(lang, "signin")}</button>
         </form>
         <div className="ctr mt xs">
           <span className="dim">No account? </span>

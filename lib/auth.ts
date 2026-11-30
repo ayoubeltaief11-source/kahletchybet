@@ -31,7 +31,7 @@ export async function endSession() {
   jar.set(COOKIE, "", { httpOnly: true, sameSite: "lax", path: "/", maxAge: 0 });
 }
 
-export const publicUser = (u: User) => ({ id: u.id, email: u.email, name: u.name, role: u.role, avatar: u.avatar, balance: u.balance, created: u.created });
+export const publicUser = (u: User) => ({ id: u.id, email: u.email, name: u.name, role: u.role, avatar: u.avatar, balance: u.balance, created: u.created, must_change_password: Boolean((u as any).must_change_password), password_prompt_shown: Boolean((u as any).password_prompt_shown) });
 
 const hits = new Map<string, { n: number; t: number }>();
 export function rateLimit(key: string, max = 12, windowMs = 60000) {
