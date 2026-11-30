@@ -34,7 +34,7 @@ export default function Dashboard() {
             <h1 className="h2" style={{ margin: 0 }}>{me.name}</h1>
             <div className="xs dim">{me.email}</div>
             <div className="chipline" style={{ marginTop: 9 }}>
-              <span className={"tag " + (me.role === "admin" ? "g" : "a")}>{me.role.toUpperCase()}</span>
+              <span className={"tag " + ((me.role === "primary_admin" || me.role === "secondary_admin" || me.role === "admin") ? "g" : "a")}>{me.role.toUpperCase()}</span>
               <span className="tag j">DEMO ACCOUNT</span>
             </div>
           </div>
@@ -54,7 +54,7 @@ export default function Dashboard() {
         <button className={"tab" + (tab === "bets" ? " on" : "")} onClick={() => setTab("bets")}>Bet history</button>
         <button className={"tab" + (tab === "settings" ? " on" : "")} onClick={() => setTab("settings")}>Account settings</button>
         <Link href="/wallet" className="tab">Wallet </Link>
-        {me.role === "admin" && <Link href="/admin" className="tab">Admin console </Link>}
+        {(me.role === "primary_admin" || me.role === "secondary_admin" || me.role === "admin") && <Link href="/admin" className="tab">Admin console </Link>}
       </div>
 
       {tab === "bets" && (

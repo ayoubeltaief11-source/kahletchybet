@@ -32,10 +32,10 @@ export default function AdminTD() {
       if (d.ok) { setData(d); setDefCap(String(d.defaultCap)); }
     }).catch(() => {});
   }, []);
-  useEffect(() => { if (me?.role === "admin") load(); }, [me, load]);
+  useEffect(() => { if ((me?.role === "primary_admin" || me?.role === "secondary_admin" || me?.role === "admin")) load(); }, [me, load]);
 
   if (!me) return <div className="empty"><Icon name="lock" /><div style={{ marginBottom: 12 }}>Administrator sign-in required</div><Link href="/login" className="btn g">Sign in</Link></div>;
-  if (me.role !== "admin") return <div className="empty"><Icon name="shield" /><div>403 - Administrator role required</div><Link href="/" className="btn o s" style={{ marginTop: 14 }}>Home</Link></div>;
+  if (!(me?.role === "primary_admin" || me?.role === "secondary_admin" || me?.role === "admin")) return <div className="empty"><Icon name="shield" /><div>403 - Administrator role required</div><Link href="/" className="btn o s" style={{ marginTop: 14 }}>Home</Link></div>;
 
   const act = async (action: string, userId?: string, amount?: number) => {
     setBusy(true);

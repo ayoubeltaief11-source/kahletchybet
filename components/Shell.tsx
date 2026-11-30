@@ -63,7 +63,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
               <Icon name={n.icon} /><span>{tr(lang, n.key as any)}</span>
             </Link>
           ))}
-          {me?.role === "admin" && (
+          {(me?.role === "primary_admin" || me?.role === "secondary_admin" || me?.role === "admin") && (
             <Link href="/admin" className={"nav" + (on("/admin") ? " on" : "")}><Icon name="shield" /><span>{tr(lang, "admin")}</span></Link>
           )}
           <div style={{ height: 14 }} />
@@ -83,7 +83,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             <Link href="/" className="wordmark" style={{ fontSize: 16 }}>kahlatchy<i>bet</i></Link><span className="kb-demobadge">Demo</span>
             <nav className="toplinks">
               {NAV.map(n => <Link key={n.href} href={n.href} className={on(n.href) ? "on" : ""}>{tr(lang, n.key as any)}</Link>)}
-              {me?.role === "admin" && <Link href="/admin" className={on("/admin") ? "on" : ""}>{tr(lang, "admin")}</Link>}{me?.role === "admin" && <Link href="/admin/td" className={on("/admin/td") ? "on" : ""}>TD Control</Link>}
+              {(me?.role === "primary_admin" || me?.role === "secondary_admin" || me?.role === "admin") && <Link href="/admin" className={on("/admin") ? "on" : ""}>{tr(lang, "admin")}</Link>}{(me?.role === "primary_admin" || me?.role === "secondary_admin" || me?.role === "admin") && <Link href="/admin/td" className={on("/admin/td") ? "on" : ""}>TD Control</Link>}
             </nav>
             <div className="langs">
               {(["en", "ar", "fr"] as Lang[]).map(l => (
@@ -92,7 +92,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             </div>
             {!busy && (me ? (
               <>
-                <Link href="/wallet" className="purse"><Icon name="wallet" />{me.role === "admin" ? "Unlimited" : fmt(me.balance)}</Link>
+                <Link href="/wallet" className="purse"><Icon name="wallet" />{(me.role === "primary_admin" || me.role === "admin") ? "Unlimited" : fmt(me.balance)}</Link>
                 <Link href="/dashboard" className="ava" title={me.name}>{me.name.slice(0, 1).toUpperCase()}</Link>
                 <button className="btn o s" onClick={signOut}><Icon name="logout" /></button>
               </>

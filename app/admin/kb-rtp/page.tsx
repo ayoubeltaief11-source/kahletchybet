@@ -19,14 +19,14 @@ export default function KBRtp() {
       setDraft(dr);
     }).catch(function () { });
   }, []);
-  useEffect(function () { if (me && me.role === "admin") load(); }, [me, load]);
+  useEffect(function () { if (me && (me.role === "primary_admin" || me.role === "secondary_admin" || me.role === "admin")) load(); }, [me, load]);
   const save = useCallback(async function (f: Family) {
     const v = Number(draft[f]) / 100;
     const r = await fetch("/api/kb/admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cat: f, value: v }) });
     const d = await r.json();
     if (d.ok) { toast(d.message, "j"); load(); } else toast(d.error || "Failed", "e");
   }, [draft, toast, load]);
-  if (!me || me.role !== "admin") return <div className="kb-empty"><b>Administrator access required</b><Link href="/admin" className="kb-btn">Admin home</Link></div>;
+  if (!me || !(me.role === "primary_admin" || me.role === "secondary_admin" || me.role === "admin")) return <div className="kb-empty"><b>Administrator access required</b><Link href="/admin" className="kb-btn">Admin home</Link></div>;
   return (
     <div className="kb-admin">
       <div className="kb-admin-head">
