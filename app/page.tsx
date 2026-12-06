@@ -63,13 +63,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section>
-        <div className="bt wrap mb">
-          <h2 className="h2" style={{ margin: 0 }}><Icon name="casino" />{tr(lang, "casino")}</h2>
-          <Link href="/casino" className="btn o s">Open lobby →</Link>
-        </div>
-        <div className="grid g4">{games.map(g => <GameTile key={g.id} game={g} />)}</div>
-      </section>
+      
 
       <section>
         <h2 className="h2"><Icon name="globe" />{tr(lang, "sports")}</h2>
@@ -77,7 +71,7 @@ export default function Home() {
           {SPORTS.map(s => (
             <Link key={s.key} href={"/sports/" + s.key} className="card hov pad row">
               <div style={{ width: 44, height: 44, borderRadius: 13, display: "grid", placeItems: "center", background: `linear-gradient(140deg,${s.hue}30,${s.hue}08)`, border: `1px solid ${s.hue}44`, color: s.hue, flex: "0 0 44px" }}>
-                <Icon name={s.icon} />
+                <Icon name={s.icon} size={32} />
               </div>
               <div className="grow"><b style={{ fontSize: 14 }}>{lang === "ar" ? s.ar : lang === "fr" ? s.fr : s.en}</b>
                 <div className="xxs faint">Rich markets</div></div>
@@ -91,7 +85,7 @@ export default function Home() {
         <div className="grid g4">
           {CASINO_CATEGORIES.map(c => (
             <Link key={c.key} href={"/casino/" + c.key} className="card hov pad" style={{ borderColor: c.hue + "33" }}>
-              <div style={{ width: 46, height: 46, borderRadius: 14, display: "grid", placeItems: "center", background: `linear-gradient(140deg,${c.hue}33,transparent)`, color: c.hue, marginBottom: 12 }}><Icon name={c.glyph} /></div>
+              <div style={{ width: 46, height: 46, borderRadius: 14, display: "grid", placeItems: "center", background: `linear-gradient(140deg,${c.hue}33,transparent)`, color: c.hue, marginBottom: 12 }}><Icon name={c.glyph} size={32} /></div>
               <b style={{ fontSize: 15 }}>{lang === "ar" ? c.ar : lang === "fr" ? c.fr : c.en}</b>
             </Link>
           ))}

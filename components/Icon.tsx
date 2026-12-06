@@ -1,4 +1,4 @@
-type P = { name: string; className?: string };
+type P = { name: string; className?: string; size?: number };
 const paths: Record<string, string> = {
   home: "M3 10.5 12 3l9 7.5M5.5 9.5V21h13V9.5",
   football: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 4.5 3.6 2.6-1.4 4.3H9.8L8.4 9.1 12 6.5Z",
