@@ -39,7 +39,7 @@ export function GameCard({ href, name, tag, badge, maxWin, vol, felt, accent, co
   const [imgFailed, setImgFailed] = useState(false);
   
   const renderCover = () => {
-    // استخدام GameCoverSvg دائمًا (لأنه يوفر أغلفة احترافية)
+    if (cover) return cover;
     return <GameCover slug={slug || "unknown"} name={name} accent={accent} accent2={accent} family={family} maxWin={maxWin} />;
   };
 
