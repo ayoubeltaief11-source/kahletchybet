@@ -175,7 +175,7 @@ textarea.in{resize:vertical;min-height:80px;font-family:inherit}
 .stat{padding:18px;border-radius:var(--r2);background:linear-gradient(158deg,var(--raise),var(--panel));border:1px solid var(--edge);position:relative;overflow:hidden}
 .stat::after{content:"";position:absolute;top:0;inset-inline-start:0;width:3px;height:100%;background:var(--gold)}
 .stat.j::after{background:var(--jade)}.stat.a::after{background:var(--azure)}.stat.e::after{background:var(--ember)}.stat.v::after{background:var(--violet)}
-.stat b{display:block;font-size:27px;font-weight:900;letter-spacing:-1px;font-variant-numeric:tabular-nums;line-height:1.2}
+.stat b{display:block;font-size:clamp(16px,1.8vw,22px);font-weight:900;letter-spacing:-.5px;font-variant-numeric:tabular-nums;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
 .stat span{font-size:10.5px;color:var(--dim);font-weight:800;letter-spacing:.8px;text-transform:uppercase}
 
 .tbl{width:100%;border-collapse:collapse;font-size:13px}
@@ -2744,3 +2744,8 @@ opacity:.4;
 .kb-row::-webkit-scrollbar-track{background:#0d1420;border-radius:5px;border:1px solid #1d2938}
 .kb-row::-webkit-scrollbar-thumb{background:linear-gradient(90deg,#e8b33c,#7a5104);border-radius:5px}
 .kb-row::-webkit-scrollbar-thumb:hover{background:linear-gradient(90deg,#ffd97a,#e8b33c)}
+
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0}
+.tabs button{padding:9px 16px;border-radius:10px;background:var(--coal);border:1px solid var(--edge);color:var(--dim);font-weight:800;font-size:11px;letter-spacing:.6px;cursor:pointer;transition:.16s;min-height:44px}
+.tabs button.on{background:linear-gradient(135deg,var(--gold-hi),var(--gold));color:#211705;border-color:var(--gold)}
+.tabs button:hover:not(.on){border-color:var(--gold);color:var(--gold-hi);background:var(--panel)}

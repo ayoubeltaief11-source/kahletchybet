@@ -82,11 +82,11 @@ export default function Wallet() {
             {shown.slice(0, 50).map((r, i) => (
               <div key={i} className="row" style={{ justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
                 <div>
-                  <div style={{ fontWeight: 650 }}>{r.kind}</div>
-                  <div className="xs dim">{new Date(r.ts).toLocaleString()}</div>
+                  <div style={{ fontWeight: 650 }}>{String(r.kind).toUpperCase()}</div>
+                  <div className="xs dim">{new Date(r.created).toLocaleString()}</div>
                 </div>
                 <div style={{ fontWeight: 750, color: r.amount >= 0 ? "var(--jade)" : "var(--ember)" }}>
-                  {r.amount >= 0 ? "+" : ""}{fmt(r.amount)} TD
+                  {r.amount >= 0 ? "+" : ""}{fmt(r.amount)}
                 </div>
               </div>
             ))}
