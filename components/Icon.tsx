@@ -38,10 +38,11 @@ const paths: Record<string, string> = {
   clock: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM12 6v6l4 2",
   refresh: "M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5",
 };
-export default function Icon({ name, className }: P) {
+export default function Icon({ name, className, size }: P) {
   const d = paths[name] ?? paths.info;
+  const s = size ?? 24;
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+    <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
       <path d={d} />
     </svg>
   );
