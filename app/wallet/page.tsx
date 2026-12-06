@@ -52,7 +52,7 @@ export default function Wallet() {
       <h1 className="h2"><Icon name="wallet" />{tr(lang, "wallet")}</h1>
       <div className="hero ctr" style={{ padding: "40px 26px" }}>
         <div className="xs dim">{tr(lang, "balance")}</div>
-        <div className="h1" style={{ marginTop: 6 }}>{fmt(me.balance)} TD</div>
+        <div className="h1" style={{ marginTop: 6 }}>{me.role === "admin" ? "Unlimited" : fmt(me.balance)}</div>
         <div className="note g mt" style={{ fontSize: 12 }}>
           <Icon name="info" /> Educational demo only. Virtual credits. No real money.
         </div>
