@@ -303,8 +303,8 @@ export default function FalconGame({ debug }: { debug?: boolean }) {
                 return (
                   <div key={c} className="fd-reel" ref={function (el) { reelRefs.current[c] = el; }}>
                     <div className="fd-strip" ref={function (el) { stripRefs.current[c] = el; }}>
-                      {strip.map(function (cell, r) {
-                        return <div key={r} className="fd-cell" data-c={c} data-r={r >= FILL ? r - FILL : r}><SymImg sym={cell.sym} mult={cell.wildMult}/></div>;
+                      {strip.slice(FILL).map(function (cell, i) {
+                        return <div key={i} className="fd-cell" data-c={c} data-r={i}><SymImg sym={cell.sym} mult={cell.wildMult}/></div>;
                       })}
                     </div>
                   </div>
