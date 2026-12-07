@@ -26,7 +26,7 @@ export default function SportPage() {
 
   useEffect(() => { load(); const iv = setInterval(load, 120000); return () => clearInterval(iv); }, [load]);
 
-  const list = useMemo(() => (data.fixtures ?? []).filter((f: any) => (f.home + f.away + f.league).toLowerCase().includes(q.toLowerCase())), [data, q]);
+  const list = useMemo(() => (data.fixtures ?? []).filter((f: any) => { const st = (() => { const s = new Date(f.kickoff).getTime(); const n = Date.now(); return n < s ? "UPCOMING" : (n > s + 5400000) ? "FINISHED" : "LIVE"; })(); if (scope === "live" && st !== "LIVE") return false; if (scope === "upcoming" && st !== "UPCOMING") return false; if (scope === "finished" && st !== "FINISHED") return false; return (f.home + f.away + f.league).toLowerCase().includes(q.toLowerCase()); }), [data, q, scope]);
   const toggle = (f: any, m: any, p: any) => {
     const key = `${f.id}|${m.key}|${p.label}`;
     setSels(prev => prev.some(s => s.key === key) ? prev.filter(s => s.key !== key)
@@ -70,7 +70,7 @@ export default function SportPage() {
             </div>
             <div className="teams">
               <div className="tm"><div className="crest-sm">{f.homeLogo ? <img src={f.homeLogo} alt="" /> : <b>{f.home[0]}</b>}</div><span className="clip">{f.home}</span></div>
-              <div className="score">{f.scoreHome ?? "-"} : {f.scoreAway ?? "-"}</div>
+              <div className="score">{(f.state === "LIVE" || f.state === "FINISHED") ? `${f.scoreHome ?? 0} : ${f.scoreAway ?? 0}` : "-:-"}</div>
               <div className="tm r"><div className="crest-sm">{f.awayLogo ? <img src={f.awayLogo} alt="" /> : <b>{f.away[0]}</b>}</div><span className="clip">{f.away}</span></div>
             </div>
             {f.markets.slice(0, 2).map((m: any) => (

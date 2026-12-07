@@ -32,11 +32,11 @@ export async function GET(req: Request) {
         return ok({ configured: true, source: "API-Football", simulated: false, remaining: base.remaining ?? null, fixtures });
       }
 
-      const smEndpoint = scope === "finished" ? "/results" : scope === "upcoming" ? "/fixtures" : scope === "all" ? "/fixtures" : "/livescores";
+      const smEndpoint = scope === "finished" ? "/fixtures" : scope === "upcoming" ? "/fixtures" : scope === "all" ? "/fixtures" : "/livescores";
       const smParams: Record<string, string> = { include: "participants;league;scores" };
       if (scope === "upcoming" || scope === "finished") {
         smParams.include = scope === "upcoming" ? "participants;league" : "participants;league;scores";
-        smParams.date = new Date().toISOString().slice(0, 10);
+        smParams.date = scope === "finished" ? new Date(Date.now() - 86400000).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10);
       }
       const sm = await sportmonks(smEndpoint, smParams);
       if (sm.configured && sm.ok && (sm.data ?? []).length > 0) {
