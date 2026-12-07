@@ -58,7 +58,6 @@ export default function AtlasGame() {
   const betRef = useRef(bet); betRef.current = bet;
   const runRef = useRef<(free: boolean) => void>(function () {});
 
-  useEffect(function () { if (me) setBal(me.balance); }, [me]);
   useEffect(function () { try { if (window.localStorage.getItem("atlas_intro_hide") === "1") setIntro(false); } catch (e) { /* ignore */ } }, []);
   useEffect(function () {
     function onVis() { if (document.hidden) gsap.globalTimeline.pause(); else gsap.globalTimeline.resume(); }

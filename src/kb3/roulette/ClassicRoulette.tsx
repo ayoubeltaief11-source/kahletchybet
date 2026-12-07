@@ -56,7 +56,6 @@ export default function ClassicRoulette({ slug }: { slug: string }) {
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
 
-  useEffect(function () { if (me) setBal(me.balance); }, [me]);
   useEffect(function () { setMuted(rlSfx.isMuted()); }, []);
   useEffect(function () { try { if (window.localStorage.getItem("kb3_rl_intro_" + slug) === "1") setIntro(false); } catch (e) { /* ignore */ } }, [slug]);
 

@@ -47,7 +47,6 @@ export default function LiveRoulette({ slug }: { slug: string }) {
   const stakeRef = useRef(0);
   const outcomeRef = useRef<SpinOutcome | null>(null);
 
-  useEffect(function () { if (me) setBal(me.balance); }, [me]);
   useEffect(function () { setMuted(rlSfx.isMuted()); }, []);
   useEffect(function () { try { if (window.localStorage.getItem("kb3_rl_intro_" + slug) === "1") setIntro(false); } catch (e) { /* ignore */ } }, [slug]);
 

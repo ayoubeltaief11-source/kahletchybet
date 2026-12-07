@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from "react";
 
@@ -21,45 +21,39 @@ export function BalanceProvider({ children }: { children: ReactNode }) {
     try {
       setLoading(true);
       const res = await fetch("/api/wallet", { cache: "no-store" });
-      if (!res.ok) {
-        throw new Error("فشل في جلب الرصيد");
-      }
+      if (!res.ok) throw new Error("Failed to load balance");
       const data = await res.json();
-      setBalance(data.balance || 0);
-      setError(null);
+      if (typeof data.balance === "number") setBalance(data.balance);
     } catch (err: any) {
       setError(err.message);
-      console.error("Balance fetch error:", err);
     } finally {
       setLoading(false);
     }
   }, []);
 
-  useEffect(() => {
-    fetchBalance();
-  }, [fetchBalance]);
+  useEffect(() => { fetchBalance(); }, [fetchBalance]);
 
-  const updateBalance = async (delta: number) => {
+  // delta signed: negative => debit (bet), positive => credit (win). Zero ignored.
+  const updateBalance = useCallback(async (delta: number) => {
+    const d = Math.round(delta * 100) / 100;
+    if (!isFinite(d) || d === 0) return;
     try {
       const res = await fetch("/api/wallet", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount: delta, kind: "bet" }),
+        body: JSON.stringify({ amount: Math.abs(d), kind: d < 0 ? "bet" : "win" }),
       });
-      if (!res.ok) {
-        throw new Error("فشل في تحديث الرصيد");
-      }
+      if (!res.ok) throw new Error("Failed to update balance");
       const data = await res.json();
-      setBalance(data.newBalance ?? balance + delta);
+      if (typeof data.newBalance === "number") setBalance(data.newBalance);
+      else setBalance(function (b) { return Math.round((b + d) * 100) / 100; });
     } catch (err: any) {
       setError(err.message);
       throw err;
     }
-  };
+  }, []);
 
-  const refreshBalance = async () => {
-    await fetchBalance();
-  };
+  const refreshBalance = useCallback(async () => { await fetchBalance(); }, [fetchBalance]);
 
   return (
     <BalanceContext.Provider value={{ balance, loading, error, updateBalance, refreshBalance }}>
@@ -73,4 +67,3 @@ export function useBalance() {
   if (!ctx) throw new Error("useBalance must be used within BalanceProvider");
   return ctx;
 }
-
