@@ -1,5 +1,4 @@
 import { apiFootball, mapApiFootball, mapApiFootballOdds, oddsApi, mapOddsApi, sportmonks } from "@/lib/providers";
-import { simFixtures, buildMarkets } from "@/lib/sim";
 import { ok, logErr } from "@/lib/guard";
 
 export const runtime = "nodejs";
@@ -9,9 +8,6 @@ export async function GET(req: Request) {
   const u = new URL(req.url);
   const sport = (u.searchParams.get("sport") || "football").replace(/[^a-z]/g, "");
   const scope = u.searchParams.get("scope") || "all";
-  const fallback = (reason: string, configured: boolean) =>
-    ok({ configured, source: "simulated", simulated: true, fixtures: simFixtures(sport, scope),
-      message: reason, notice: "Educational demo data." });
 
   try {
     if (sport === "football") {
@@ -22,13 +18,17 @@ export async function GET(req: Request) {
       const base = await apiFootball("/fixtures", params);
       if (base.configured && base.ok && (base.response ?? []).length > 0) {
         let oddsMap = new Map<number, any[]>();
-        const ids = base.response.slice(0, 20).map((f: any) => f.fixture?.id).filter(Boolean);
+        const ids = base.response.slice(0, 10).map((f: any) => f.fixture?.id).filter(Boolean);
         if (ids.length && scope !== "finished") {
-          const o = await apiFootball("/odds", { fixture: String(ids[0]) });
-          if (o.configured && o.ok) oddsMap = mapApiFootballOdds(o.response ?? []);
+          for (const fid of ids) {
+            const o = await apiFootball("/odds", { fixture: String(fid) });
+            if (o.configured && o.ok) {
+              const m = mapApiFootballOdds(o.response ?? []);
+              m.forEach((v, k) => oddsMap.set(k, v));
+            }
+          }
         }
         let fixtures = mapApiFootball(base.response, oddsMap as any);
-        fixtures = fixtures.map(f => f.markets.length ? f : { ...f, markets: buildMarkets(f.id, "football", f.home, f.away), provider: f.provider + " + simulated markets" });
         return ok({ configured: true, source: "API-Football", simulated: false, remaining: base.remaining ?? null, fixtures });
       }
 
@@ -42,13 +42,13 @@ export async function GET(req: Request) {
             home, away, homeLogo: f.participants?.[0]?.image_path ?? "", awayLogo: f.participants?.[1]?.image_path ?? "",
             kickoff: f.starting_at ?? new Date().toISOString(), state: "LIVE" as const, minute: f.minute ?? null,
             scoreHome: f.scores?.[0]?.score?.goals ?? 0, scoreAway: f.scores?.[1]?.score?.goals ?? 0,
-            markets: buildMarkets("sm-" + f.id, "football", home, away), provider: "Sportmonks", updated: Date.now()
+            markets: [], provider: "Sportmonks", updated: Date.now()
           };
         });
         return ok({ configured: true, source: "Sportmonks", simulated: false, fixtures });
       }
 
-      return fallback("Markets temporarily unavailable.", true);
+      return ok({ configured: true, source: "none", simulated: false, fixtures: [], message: "No data available from providers." });
     }
 
     const r = await oddsApi(sport);
@@ -58,13 +58,12 @@ export async function GET(req: Request) {
       if (scope === "upcoming") fixtures = fixtures.filter(f => f.state === "UPCOMING");
       if (scope === "finished") fixtures = fixtures.filter(f => f.state === "FINISHED");
       if (fixtures.length > 0) {
-        fixtures = fixtures.map(f => ({ ...f, markets: [...f.markets, ...buildMarkets(f.id, sport, f.home, f.away).filter(m => !f.markets.some(x => x.key === m.key))] }));
         return ok({ configured: true, source: "The Odds API", simulated: false, remaining: r.remaining ?? null, fixtures });
       }
     }
-    return fallback("Markets temporarily unavailable.", true);
+    return ok({ configured: true, source: "none", simulated: false, fixtures: [], message: "No data available from providers." });
   } catch (e) {
     logErr("sports", e);
-    return fallback("Markets temporarily unavailable.", true);
+    return ok({ configured: true, source: "none", simulated: false, fixtures: [], message: "No data available from providers." });
   }
 }
