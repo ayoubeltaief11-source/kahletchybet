@@ -45,7 +45,7 @@
 .fd-grid{display:grid;grid-template-columns:repeat(5,1fr);aspect-ratio:5/3;}
 .fd-reel{position:relative;overflow:hidden;height:100%;}
 .fd-strip{position:relative;will-change:transform;height:500%;}
-.fd-cell{height:calc(100% / 3);}
+.fd-cell{height:calc(100% / 15);}
 .fd-win .fd-sym{transform:scale(1.1);filter:drop-shadow(0 0 14px rgba(224,176,96,.9));animation:fdPulse .6s ease-in-out infinite;}
 @keyframes fdPulse{0%,100%{transform:scale(1.1);}50%{transform:scale(1.04);}}
 .fd-dim{opacity:.55;}
