@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {useCallback, useEffect, useRef, useState, useLayoutEffect } from "react";
 import gsap from "gsap";
 import { makeGrid, mulberry32, REEL_WEIGHTS, evaluateRound, FS_MODES, PAYS } from "./engine";
 import type { Cell, SymId, Win } from "./engine";
@@ -108,6 +108,7 @@ export default function FalconGame({ debug }: { debug?: boolean }) {
     return el ? el.clientHeight / 3 : 60;
   }, []);
   const resting = useCallback(function (i: number) { return -FILL * cellH(i); }, [cellH]);
+  useLayoutEffect(function () { stripRefs.current.forEach(function (el, i) { if (el) gsap.set(el, { y: resting(i), filter: "none" }); }); }, [resting]);
 
   const settle = useCallback(function (i: number) {
     const el = stripRefs.current[i];
