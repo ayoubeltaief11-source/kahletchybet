@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { makeGrid, mulberry32, REEL_WEIGHTS, evaluateRound, FS_MODES, PAYS } from "./engine";
@@ -53,7 +53,7 @@ export default function FalconGame({ debug }: { debug?: boolean }) {
   });
   const [msg, setMsg] = useState("PLACE YOUR BET");
   const { balance: bal, updateBalance: setBal } = useBalance();
-  const setBalFn = (fn: (b: number) => number) => { setBal(fn(bal) - bal); };
+  const setBalFn = (fn: (b: number) => number) => { const delta = fn(bal) - bal; if (Math.abs(delta) > 0) void setBal(delta); };
   const [bet, setBet] = useState(20);
   const [win, setWin] = useState(0);
   const [spinning, setSpinning] = useState(false);

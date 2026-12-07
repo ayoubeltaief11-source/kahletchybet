@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { makeGrid, mulberry32, BASE_WEIGHTS, MYSTERY_WEIGHTS, evaluateBase, evaluateHoldWin, buyFeaturePrice, mysteryCost } from "./engine";
@@ -33,7 +33,7 @@ export default function MoonGame({ debug }: { debug?: boolean }) {
   const [strips, setStrips] = useState<Cell[][]>([]);
   const [msg, setMsg] = useState("PLACE YOUR BET");
   const { balance: bal, updateBalance } = useBalance();
-  const setBal = (fn: (b: number) => number) => { updateBalance(fn(bal) - bal); };
+  const setBal = (fn: (b: number) => number) => { const delta = fn(bal) - bal; if (Math.abs(delta) > 0) void updateBalance(delta); };
   const [bet, setBet] = useState(20);
   const [win, setWin] = useState(0);
   const [spinning, setSpinning] = useState(false);
