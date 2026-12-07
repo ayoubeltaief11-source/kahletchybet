@@ -26,7 +26,7 @@ export default function SportPage() {
 
   useEffect(() => { load(); const iv = setInterval(load, 120000); return () => clearInterval(iv); }, [load]);
 
-  const list = useMemo(() => (data.fixtures ?? []).filter((f: any) => { const st = (() => { const s = new Date(f.kickoff).getTime(); const n = Date.now(); return n < s ? "UPCOMING" : (n > s + 5400000) ? "FINISHED" : "LIVE"; })(); if (scope === "live" && st !== "LIVE") return false; if (scope === "upcoming" && st !== "UPCOMING") return false; if (scope === "finished" && st !== "FINISHED") return false; return (f.home + f.away + f.league).toLowerCase().includes(q.toLowerCase()); }), [data, q, scope]);
+  const list = useMemo(() => (data.fixtures ?? []).filter((f: any) => { const st = f.state || (() => { const s = new Date(f.kickoff).getTime(); const n = Date.now(); return n < s ? "UPCOMING" : (n > s + 5400000) ? "FINISHED" : "LIVE"; })(); if (scope === "live" && st !== "LIVE") return false; if (scope === "upcoming" && st !== "UPCOMING") return false; if (scope === "finished" && st !== "FINISHED") return false; return (f.home + f.away + f.league).toLowerCase().includes(q.toLowerCase()); }), [data, q, scope]);
   const toggle = (f: any, m: any, p: any) => {
     const key = `${f.id}|${m.key}|${p.label}`;
     setSels(prev => prev.some(s => s.key === key) ? prev.filter(s => s.key !== key)

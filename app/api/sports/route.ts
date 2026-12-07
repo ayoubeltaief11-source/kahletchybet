@@ -32,11 +32,17 @@ export async function GET(req: Request) {
         return ok({ configured: true, source: "API-Football", simulated: false, remaining: base.remaining ?? null, fixtures });
       }
 
-      const smEndpoint = scope === "finished" ? "/fixtures" : scope === "upcoming" ? "/fixtures" : scope === "all" ? "/fixtures" : "/livescores";
+      const smEndpoint = scope === "live" ? "/livescores" : "/fixtures";
       const smParams: Record<string, string> = { include: "participants;league;scores" };
-      if (scope === "upcoming" || scope === "finished") {
-        smParams.include = scope === "upcoming" ? "participants;league" : "participants;league;scores";
-        smParams.date = scope === "finished" ? new Date(Date.now() - 86400000).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10);
+      if (scope === "upcoming") {
+        smParams.start_date = new Date().toISOString().slice(0, 10);
+        smParams.end_date = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+      } else if (scope === "finished") {
+        smParams.start_date = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+        smParams.end_date = new Date().toISOString().slice(0, 10);
+      } else if (scope === "all") {
+        smParams.start_date = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+        smParams.end_date = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
       }
       const sm = await sportmonks(smEndpoint, smParams);
       if (sm.configured && sm.ok && (sm.data ?? []).length > 0) {
@@ -59,7 +65,8 @@ export async function GET(req: Request) {
       if (r.configured && r.ok && (r.events ?? []).length > 0) {
         const oddsFixtures = mapOddsApi(r.events ?? [], "football");
         fixtures = fixtures.map(f => {
-          const match = oddsFixtures.find(o => o.home.toLowerCase() === f.home.toLowerCase() && o.away.toLowerCase() === f.away.toLowerCase());
+          const normalize = (name: string) => name.replace(/\b(FC|CF|SC|AC|RC|US|AS|SS|Hotspur|City|United|Wanderers)\b/gi, '').replace(/\s+/g, ' ').trim();
+          const match = oddsFixtures.find(o => normalize(o.home).toLowerCase() === normalize(f.home).toLowerCase() && normalize(o.away).toLowerCase() === normalize(f.away).toLowerCase());
           if (match) return { ...f, markets: [...f.markets, ...match.markets], provider: f.provider + " + The Odds API" };
           return f;
         });
