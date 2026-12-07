@@ -32,7 +32,13 @@ export async function GET(req: Request) {
         return ok({ configured: true, source: "API-Football", simulated: false, remaining: base.remaining ?? null, fixtures });
       }
 
-      const sm = await sportmonks("/livescores", { include: "participants;league;scores" });
+      const smEndpoint = scope === "finished" ? "/results" : scope === "upcoming" ? "/fixtures" : "/livescores";
+      const smParams: Record<string, string> = { include: "participants;league;scores" };
+      if (scope === "upcoming" || scope === "finished") {
+        smParams.include = scope === "upcoming" ? "participants;league" : "participants;league;scores";
+        smParams.date = new Date().toISOString().slice(0, 10);
+      }
+      const sm = await sportmonks(smEndpoint, smParams);
       if (sm.configured && sm.ok && (sm.data ?? []).length > 0) {
         const fixtures = sm.data.map((f: any) => {
           const home = f.participants?.find((p: any) => p.meta?.location === "home")?.name ?? "Home";
@@ -51,7 +57,8 @@ export async function GET(req: Request) {
       return ok({ configured: true, source: "none", simulated: false, fixtures: [], message: "No data available from providers." });
     }
 
-    const r = await oddsApi(sport);
+    const sportKey = sport === "football" ? "soccer_epl" : sport;
+    const r = await oddsApi(sportKey);
     if (r.configured && r.ok) {
       let fixtures = mapOddsApi(r.events ?? [], sport);
       if (scope === "live") fixtures = fixtures.filter(f => f.state === "LIVE");

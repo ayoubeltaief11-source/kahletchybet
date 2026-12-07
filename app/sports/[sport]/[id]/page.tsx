@@ -51,7 +51,7 @@ export default function FixturePage() {
             <div className="tm r" style={{ fontSize: 17 }}><div className="crest-sm" style={{ width: 42, height: 42, flex: "0 0 42px" }}>{f.awayLogo ? <img src={f.awayLogo} alt="" style={{ width: 30, height: 30 }} /> : <b>{f.away[0]}</b>}</div><span className="clip">{f.away}</span></div>
           </div>
           <div className="bt wrap mt">
-            <span className={"tag " + (sim ? "v" : "j")}>{sim ? "SIMULATED MARKETS" : "PROVIDER + SIMULATED"}</span>
+            <span className={"tag " + (sim ? "v" : "j")}>{sim ? "MARKETS" : "PROVIDER"}</span>
             <span className="tag g">{f.markets.length} markets - {count} selections</span>
           </div>
         </div>

@@ -46,7 +46,7 @@ export default function SportPage() {
         </div>
 
         {data.simulated
-          ? <div className="note v">Markets are temporarily unavailable. Markets are mathematically generated for the educational demo and are not real bookmaker prices.</div>
+          ? <div className="note v">Odds unavailable from providers.</div>
           : <div className="note j">Live market data. Some markets may be unavailable.</div>}
 
         <div className="bt wrap">
@@ -85,7 +85,7 @@ export default function SportPage() {
             ))}
             <div className="bt" style={{ marginTop: 8 }}>
               <span className="xxs faint clip">{f.provider}</span>
-              <Link href={`/sports/${sport}/${f.id}`} className="btn g s">+{f.markets.length} markets</Link>
+              <Link href={`/sports/${sport}/${f.id}`} className="btn g s">{f.markets.length > 0 ? `+${f.markets.length} markets` : "Odds unavailable"}</Link>
             </div>
           </div>
         ))}
