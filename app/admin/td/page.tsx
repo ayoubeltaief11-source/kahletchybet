@@ -7,7 +7,7 @@ import { fmt } from "@/lib/catalog";
 
 // هذه الصفحة مخصصة للإدارة فقط
 export default function AdminTD() {
-  const { me, toast } = useApp();
+  const { me, toast, refresh } = useApp();
   const [data, setData] = useState<any>(null);
   const [tab, setTab] = useState("funding");
   const [uid, setUid] = useState("");
@@ -19,6 +19,7 @@ export default function AdminTD() {
   const load = useCallback(() => {
     fetch("/api/admin/td", { cache: "no-store" }).then(r => r.json()).then(d => {
       if (d.ok) { setData(d); setDefCap(String(d.defaultCap)); }
+          refresh();
     }).catch(() => {});
   }, []);
   useEffect(() => { if (me?.role === "admin") load(); }, [me, load]);

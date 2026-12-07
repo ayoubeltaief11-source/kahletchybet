@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import {useCallback, useEffect, useRef, useState, useLayoutEffect } from "react";
 import gsap from "gsap";
 import { makeGrid, mulberry32, REEL_WEIGHTS, evaluateRound, FS_MODES, PAYS } from "./engine";
@@ -14,7 +14,7 @@ const SYM_SRC: Record<string, string> = {
   s5: A + "symbols/s5.png", s6: A + "symbols/s6.png", s7: A + "symbols/s7.png", s8: A + "symbols/s8.png",
   wild: A + "symbols/wild.png", scatter: A + "symbols/scatter.png"
 };
-const GLYPH: Record<string, string> = { s1:"❖", s2:"✦", s3:"☥", s4:"𓂀", s5:"🜲", s6:"🜍", s7:"𓅃", s8:"🜂", wild:"★", scatter:"☀" };
+const GLYPH: Record<string, string> = { s1:"â–", s2:"âœ¦", s3:"â˜¥", s4:"ð“‚€", s5:"ðŸœ²", s6:"ðŸœ", s7:"ð“…ƒ", s8:"ðŸœ‚", wild:"â˜…", scatter:"â˜€" };
 export const IMAGE_LIST: string[] = [
   A + "symbols/s1.png", A + "symbols/s2.png", A + "symbols/s3.png", A + "symbols/s4.png",
   A + "symbols/s5.png", A + "symbols/s6.png", A + "symbols/s7.png", A + "symbols/s8.png",
@@ -29,7 +29,7 @@ function SymImg({ sym, mult }: { sym: SymId; mult?: number }) {
   if (sym === "wild") {
     return (
       <span className="fd-wildwrap">
-        {err ? <span className="fd-glyph wild">★</span> : <img className="fd-sym" src={SYM_SRC.wild} alt="" onError={function () { setErr(true); }}/>}
+        {err ? <span className="fd-glyph wild">â˜…</span> : <img className="fd-sym" src={SYM_SRC.wild} alt="" onError={function () { setErr(true); }}/>}
         {mult && <b className="fd-wildbadge">x{mult}</b>}
       </span>
     );
@@ -284,8 +284,8 @@ export default function FalconGame({ debug }: { debug?: boolean }) {
             {["s1","s2","s3","s4","s5","s6","s7","s8"].map(function (s) { return (
               <div key={s} className="fd-pay-row"><span className="fd-glyph">{GLYPH[s]}</span><span>3:{PAYS[s][0]}  4:{PAYS[s][1]}  5:{PAYS[s][2]}</span></div>
             ); })}
-            <div className="fd-pay-row"><span className="fd-glyph wild">★</span><span>WILD x2/x3/x5</span></div>
-            <div className="fd-pay-row"><span className="fd-glyph">☀</span><span>3 SCATTER = FREE SPINS</span></div>
+            <div className="fd-pay-row"><span className="fd-glyph wild">â˜…</span><span>WILD x2/x3/x5</span></div>
+            <div className="fd-pay-row"><span className="fd-glyph">â˜€</span><span>3 SCATTER = FREE SPINS</span></div>
           </div>
           <button onClick={function () { setShowPay(false); }}>CLOSE</button>
         </div>
