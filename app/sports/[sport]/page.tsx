@@ -7,6 +7,15 @@ import Icon from "@/components/Icon";
 import BetSlip, { type Selection } from "@/components/BetSlip";
 import { SPORTS, tr } from "@/lib/catalog";
 
+function deriveState(kickoff: string): "LIVE" | "UPCOMING" | "FINISHED" {
+  const start = new Date(kickoff).getTime();
+  const now = Date.now();
+  if (isNaN(start)) return "UPCOMING";
+  if (now < start) return "UPCOMING";
+  if (now > start + 5400000) return "FINISHED";
+  return "LIVE";
+}
+
 export default function SportPage() {
   const { sport } = useParams<{ sport: string }>();
   const def = SPORTS.find(s => s.key === sport);
@@ -26,7 +35,16 @@ export default function SportPage() {
 
   useEffect(() => { load(); const iv = setInterval(load, 120000); return () => clearInterval(iv); }, [load]);
 
-  const list = useMemo(() => (data.fixtures ?? []).filter((f: any) => { const st = f.state || (() => { const s = new Date(f.kickoff).getTime(); const n = Date.now(); return n < s ? "UPCOMING" : (n > s + 5400000) ? "FINISHED" : "LIVE"; })(); if (scope === "live" && st !== "LIVE") return false; if (scope === "upcoming" && st !== "UPCOMING") return false; if (scope === "finished" && st !== "FINISHED") return false; return (f.home + f.away + f.league).toLowerCase().includes(q.toLowerCase()); }), [data, q, scope]);
+  const list = useMemo(() => {
+    return (data.fixtures ?? []).filter((f: any) => {
+      const st = deriveState(f.kickoff);
+      if (scope === "live" && st !== "LIVE") return false;
+      if (scope === "upcoming" && st !== "UPCOMING") return false;
+      if (scope === "finished" && st !== "FINISHED") return false;
+      return (f.home + f.away + f.league).toLowerCase().includes(q.toLowerCase());
+    }).map((f: any) => ({ ...f, _state: deriveState(f.kickoff) }));
+  }, [data, q, scope]);
+
   const toggle = (f: any, m: any, p: any) => {
     const key = `${f.id}|${m.key}|${p.label}`;
     setSels(prev => prev.some(s => s.key === key) ? prev.filter(s => s.key !== key)
@@ -65,12 +83,12 @@ export default function SportPage() {
           <div key={f.id} className="match">
             <div className="bt xxs faint">
               <span className="row" style={{ gap: 6 }}>{f.leagueLogo && <img src={f.leagueLogo} alt="" style={{ width: 16, height: 16, objectFit: "contain" }} />}<span className="clip">{f.league}</span></span>
-              <span className="row" style={{ gap: 6 }}>{f.state === "LIVE" && <span className="dot" />}
-                {f.state === "LIVE" ? (f.minute ? `${f.minute}'` : "LIVE") : new Date(f.kickoff).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" })}</span>
+              <span className="row" style={{ gap: 6 }}>{f._state === "LIVE" && <span className="dot" />}
+                {f._state === "LIVE" ? (f.minute ? `${f.minute}'` : "LIVE") : f._state === "UPCOMING" ? new Date(f.kickoff).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "FT"}</span>
             </div>
             <div className="teams">
               <div className="tm"><div className="crest-sm">{f.homeLogo ? <img src={f.homeLogo} alt="" /> : <b>{f.home[0]}</b>}</div><span className="clip">{f.home}</span></div>
-              <div className="score">{(f.state === "LIVE" || f.state === "FINISHED") ? `${f.scoreHome ?? 0} : ${f.scoreAway ?? 0}` : "-:-"}</div>
+              <div className="score">{f._state === "UPCOMING" ? "-:-" : `${f.scoreHome ?? 0} : ${f.scoreAway ?? 0}`}</div>
               <div className="tm r"><div className="crest-sm">{f.awayLogo ? <img src={f.awayLogo} alt="" /> : <b>{f.away[0]}</b>}</div><span className="clip">{f.away}</span></div>
             </div>
             {f.markets.slice(0, 2).map((m: any) => (
