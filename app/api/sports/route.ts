@@ -1,5 +1,6 @@
 import { apiFootball, mapApiFootball, mapApiFootballOdds, oddsApi, mapOddsApi, sportmonks } from "@/lib/providers";
 import { ok, logErr } from "@/lib/guard";
+import { getLive, getByDate } from "@/lib/sports/aggregator";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,6 +24,14 @@ export async function GET(req: Request) {
   const scope = u.searchParams.get("scope") || "all";
 
   try {
+    if (sport === "football") {
+      const nb = scope === "live" ? await getLive() : await getByDate(new Date().toISOString().slice(0, 10));
+      let nf = nb.fixtures;
+      if (scope === "live") nf = nf.filter(f => f.state === "LIVE" || f.state === "HT");
+      if (scope === "upcoming") nf = nf.filter(f => f.state === "UPCOMING");
+      if (scope === "finished") nf = nf.filter(f => f.state === "FINISHED");
+      if (nb.available && nf.length) return ok({ configured: true, source: nb.source, simulated: false, stale: nb.stale, lastUpdated: nb.lastUpdated, fixtures: nf });
+    }
     if (sport === "football") {
       // API-Football first
       const params: Record<string, string> =
@@ -77,7 +86,7 @@ export async function GET(req: Request) {
         });
 
         // Merge The Odds API prices
-        const r = await oddsApi("soccer_epl");
+        const r = await oddsApi("football");
         if (r.configured && r.ok && (r.events ?? []).length > 0) {
           const oddsFixtures = mapOddsApi(r.events ?? [], "football");
           fixtures = fixtures.map(f => {

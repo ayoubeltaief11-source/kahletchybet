@@ -1,7 +1,8 @@
-﻿import { needAdmin, ok } from "@/lib/guard";
+import { needAdmin, ok } from "@/lib/guard";
 import { PROVIDER_TIER, BUDGETS, INTERVALS, SM, OA, AF, STABLE_LEAGUES, TRIAL_LEAGUES } from "@/lib/sports/config";
 import { STORE_MODE, budgetUsed, metaAll, cacheCount, flightCount, lockCount } from "@/lib/sports/store";
 import { getLeagues } from "@/lib/sports/aggregator";
+import { SPORTS_CATALOG, SOURCE_CATALOG } from "@/lib/sports/registry";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,6 +28,6 @@ export async function GET() {
   return ok({
     tier: PROVIDER_TIER, store: STORE_MODE, intervals: INTERVALS[PROVIDER_TIER],
     providers: providers, cacheKeys: await cacheCount(), inflight: await flightCount(), activeLocks: await lockCount(),
-    leagues: leagues, stableLeagues: STABLE_LEAGUES, trialLeagues: TRIAL_LEAGUES
+    leagues: leagues, sportsCatalog: SPORTS_CATALOG, sources: SOURCE_CATALOG, stableLeagues: STABLE_LEAGUES, trialLeagues: TRIAL_LEAGUES
   });
 }

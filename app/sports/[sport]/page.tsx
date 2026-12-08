@@ -37,12 +37,12 @@ export default function SportPage() {
 
   const list = useMemo(() => {
     return (data.fixtures ?? []).filter((f: any) => {
-      const st = deriveState(f.kickoff);
-      if (scope === "live" && st !== "LIVE") return false;
+      const st = f.state ?? deriveState(f.kickoff);
+      if (scope === "live" && st !== "LIVE" && st !== "HT") return false;
       if (scope === "upcoming" && st !== "UPCOMING") return false;
       if (scope === "finished" && st !== "FINISHED") return false;
       return (f.home + f.away + f.league).toLowerCase().includes(q.toLowerCase());
-    }).map((f: any) => ({ ...f, _state: deriveState(f.kickoff) }));
+    }).map((f: any) => ({ ...f, _state: f.state ?? deriveState(f.kickoff) }));
   }, [data, q, scope]);
 
   const toggle = (f: any, m: any, p: any) => {
@@ -83,12 +83,12 @@ export default function SportPage() {
           <div key={f.id} className="match">
             <div className="bt xxs faint">
               <span className="row" style={{ gap: 6 }}>{f.leagueLogo && <img src={f.leagueLogo} alt="" style={{ width: 16, height: 16, objectFit: "contain" }} />}<span className="clip">{f.league}</span></span>
-              <span className="row" style={{ gap: 6 }}>{f._state === "LIVE" && <span className="dot" />}
+              <span className="row" style={{ gap: 6 }}>{(f._state === "LIVE" || f._state === "HT") && <span className="dot" />}
                 {f._state === "LIVE" ? (f.minute ? `${f.minute}'` : "LIVE") : f._state === "UPCOMING" ? new Date(f.kickoff).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "FT"}</span>
             </div>
             <div className="teams">
               <div className="tm"><div className="crest-sm">{f.homeLogo ? <img src={f.homeLogo} alt="" /> : <b>{f.home[0]}</b>}</div><span className="clip">{f.home}</span></div>
-              <div className="score">{f._state === "UPCOMING" ? "-:-" : `${f.scoreHome ?? 0} : ${f.scoreAway ?? 0}`}</div>
+              <div className="score">{f._state === "UPCOMING" ? "-:-" : f.scoreHome == null || f.scoreAway == null ? "— : —" : `${f.scoreHome} : ${f.scoreAway}`}</div>
               <div className="tm r"><div className="crest-sm">{f.awayLogo ? <img src={f.awayLogo} alt="" /> : <b>{f.away[0]}</b>}</div><span className="clip">{f.away}</span></div>
             </div>
             {f.markets.slice(0, 2).map((m: any) => (
