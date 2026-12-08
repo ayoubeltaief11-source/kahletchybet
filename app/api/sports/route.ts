@@ -56,25 +56,27 @@ export async function GET(req: Request) {
       }
 
       // Sportmonks fallback
-      const smEndpoint = scope === "live" ? "/livescores" : "/fixtures";
-      const smParams: Record<string, string> = { include: "participants;league;scores" };
-      if (scope === "upcoming") {
-        smParams.start_date = new Date().toISOString().slice(0, 10);
-        smParams.end_date = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
-      } else if (scope === "finished") {
-        smParams.start_date = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
-        smParams.end_date = new Date().toISOString().slice(0, 10);
-      } else if (scope === "all") {
-        smParams.start_date = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
-        smParams.end_date = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
-      }
+      const today = new Date().toISOString().slice(0, 10);
+      const plus7 = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+      const minus7 = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+
+      const smEndpoint =
+        scope === "live" ? "/livescores/inplay" :
+        scope === "upcoming" ? `/fixtures/between/${today}/${plus7}` :
+        scope === "finished" ? `/fixtures/between/${minus7}/${today}` :
+        scope === "all" ? `/fixtures/between/${minus7}/${plus7}` :
+        `/fixtures/date/${today}`;
+
+      const smParams: Record<string, string> = {
+        include: "participants;league;scores"
+      };
       const sm = await sportmonks(smEndpoint, smParams);
       if (sm.configured && sm.ok && (sm.data ?? []).length > 0) {
         let fixtures: any[] = sm.data.map((f: any) => {
           const home = f.participants?.find((p: any) => p.meta?.location === "home")?.name ?? "Home";
           const away = f.participants?.find((p: any) => p.meta?.location === "away")?.name ?? "Away";
           const kickoff = f.starting_at || f.date || new Date().toISOString();
-          const state = deriveState(kickoff);
+          const state = scope === "live" ? "LIVE" : deriveState(kickoff);
           return {
             id: "sm-" + f.id, sport: "football", league: f.league?.name ?? "Football", leagueLogo: f.league?.image_path ?? "",
             home, away, homeLogo: f.participants?.[0]?.image_path ?? "", awayLogo: f.participants?.[1]?.image_path ?? "",
@@ -84,6 +86,9 @@ export async function GET(req: Request) {
             markets: [], provider: "Sportmonks", updated: Date.now()
           };
         });
+
+        if (scope === "upcoming") fixtures = fixtures.filter(f => f.state === "UPCOMING" && Date.parse(f.kickoff) > Date.now());
+        if (scope === "finished") fixtures = fixtures.filter(f => f.state === "FINISHED");
 
         // Merge The Odds API prices
         const r = await oddsApi("football");
